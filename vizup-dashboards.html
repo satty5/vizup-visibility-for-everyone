@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vizup — Data Dashboards · Intelligence Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0C10; --panel:#11141B; --panel2:#161A23; --panel3:#1B2029;
+  --line:#262C38; --line2:#323a48;
+  --text:#EAEEF6; --muted:#8B95A8; --muted2:#5E6779;
+  --accent:#35E0A1; --accent-d:#1FB37E;
+  --blue:#5B8DEF; --amber:#F6B752; --violet:#B79CFF; --pink:#FF7AA2; --danger:#FF6B6B;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+body{overflow-x:hidden}
+h1,h2,h3,h4{font-family:'Sora','Inter',sans-serif;line-height:1.12;letter-spacing:-0.02em}
+a{color:inherit}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.accent{color:var(--accent)}
+.muted{color:var(--muted)}
+::selection{background:rgba(53,224,161,.25)}
+
+/* ---------- Top bar ---------- */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:14px 26px;background:rgba(10,12,16,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;font-family:'Sora';font-weight:800;font-size:19px;letter-spacing:-0.03em}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;position:relative}
+.logo:after{content:"";position:absolute;width:11px;height:11px;border:3px solid #06281d;border-radius:50%}
+.logo:before{content:"";position:absolute;width:3px;height:9px;background:#06281d;border-radius:3px;transform:translate(7px,8px) rotate(-45deg)}
+.brand small{font-family:'Inter';font-weight:500;color:var(--muted);font-size:11.5px;letter-spacing:0;display:block;margin-top:-2px}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;background:var(--panel2);padding:5px;border-radius:12px;border:1px solid var(--line)}
+.tab{padding:8px 15px;border-radius:8px;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;border:none;background:none;transition:.18s;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--accent);color:#06281d}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:5px 11px;border-radius:20px;font-weight:600}
+@media(max-width:1280px){.topbar .tag{display:none}}
+@media(max-width:680px){.topbar{justify-content:center}.tabs{justify-content:center}}
+
+/* ---------- Layout ---------- */
+.view{display:none}
+.view.active{display:block}
+.wrap{max-width:1280px;margin:0 auto;padding:30px 26px 80px}
+
+/* ---------- Dashboard ---------- */
+.dash-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.dash-head h2{font-size:27px}
+.dash-head p{color:var(--muted);font-size:13.5px;max-width:560px;margin-top:8px}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--accent);border:1px solid rgba(53,224,161,.3);background:rgba(53,224,161,.07);padding:6px 12px;border-radius:20px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(53,224,161,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(53,224,161,.5)}70%{box-shadow:0 0 0 7px rgba(53,224,161,0)}100%{box-shadow:0 0 0 0 rgba(53,224,161,0)}}
+
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.kpi .lbl{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.kpi .val{font-family:'Sora';font-weight:800;font-size:26px;margin:9px 0 5px;letter-spacing:-0.02em}
+.kpi .sub{font-size:11.5px;color:var(--muted)}
+.kpi .chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(53,224,161,.12);color:var(--accent)}
+.kpi .chip.dn{background:rgba(255,107,107,.12);color:var(--danger)}
+
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-width:0}
+.card.span4{grid-column:span 4}
+.card.span5{grid-column:span 5}
+.card.span6{grid-column:span 6}
+.card.span7{grid-column:span 7}
+.card.span8{grid-column:span 8}
+.card.span12{grid-column:span 12}
+.card h3{font-size:15px;font-weight:700;margin-bottom:3px}
+.card .cap{font-size:11.5px;color:var(--muted2);margin-bottom:16px}
+.card .cap b{color:var(--muted);font-weight:600}
+.cap a,.srclist a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:2px;transition:.15s}
+.cap a:hover,.srclist a:hover{color:var(--accent);text-decoration-color:var(--accent)}
+
+/* section dividers */
+.section-head{grid-column:span 12;display:flex;align-items:center;gap:14px;margin:24px 0 0}
+.section-head .sn{font-family:'Sora';font-weight:800;font-size:12px;color:#06281d;background:var(--accent);width:24px;height:24px;border-radius:7px;display:grid;place-items:center;flex:none}
+.section-head h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.13em;color:var(--text);font-weight:700;margin:0}
+.section-head .ln{flex:1;height:1px;background:var(--line)}
+.section-head .hint{font-size:11.5px;color:var(--muted2);font-weight:500}
+
+/* stat-card grids inside cards */
+.scards{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scards.c3{grid-template-columns:repeat(3,1fr)} .scards.c2{grid-template-columns:repeat(2,1fr)}
+.scards.c4{grid-template-columns:repeat(4,1fr)} .scards.c5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1080px){.scards.c3,.scards.c4,.scards.c5{grid-template-columns:repeat(2,1fr)}}
+.sc{background:var(--panel);padding:18px 16px}
+.sc .n{font-family:'Sora';font-weight:800;font-size:26px;letter-spacing:-0.02em}
+.sc .t{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+.sc .s{font-size:10.5px;color:var(--muted2);margin-top:8px}
+.sc .s a{color:var(--muted2)} .sc .s a:hover{color:var(--accent)}
+.srclist{font-size:12px;line-height:1.5;color:var(--muted)}
+.srclist .row{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.srclist .row:last-child{border-bottom:none}
+.srclist .row b{color:var(--text);font-weight:600;flex:none;width:210px}
+.srclist .row .d{color:var(--muted2);flex:1}
+
+/* timeline */
+.tl{margin-top:6px}
+.tl .ev{display:grid;grid-template-columns:58px 1fr;gap:16px}
+.tl .yr{font-family:'Sora';font-weight:800;font-size:15px;color:var(--text);text-align:right;padding-top:1px}
+.tl .bd{position:relative;padding:0 0 20px 24px;border-left:2px solid var(--line)}
+.tl .ev:last-child .bd{border-left-color:transparent;padding-bottom:0}
+.tl .tag{font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:20px;text-transform:uppercase;margin-right:9px;vertical-align:middle}
+.tl .txt{font-size:13px;color:var(--muted);vertical-align:middle} .tl .txt b{color:var(--text);font-weight:600}
+
+/* personas */
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.persona{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:20px;height:100%;min-width:0}
+.persona .ph{display:flex;align-items:center;gap:12px}
+.persona .av{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-family:'Sora';font-weight:800;font-size:18px;color:#06281d;flex:none}
+.persona .phi{min-width:0}
+.persona .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.persona .rl{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.persona .ptags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.persona .loc,.persona .aov{font-size:10.5px;font-weight:600;border:1px solid var(--line);padding:4px 9px;border-radius:20px;color:var(--muted)}
+.persona .aov{font-weight:700;color:var(--text)}
+.persona .lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);margin-top:14px}
+.persona p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.persona p b{color:var(--text);font-weight:600}
+.persona .wtp{margin-top:14px;font-size:12px;color:var(--accent);font-weight:700;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:1080px){.pgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.pgrid{grid-template-columns:1fr}}
+
+/* ============ PRODUCT TOUR ============ */
+.pillrow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+@media(max-width:1080px){.pillrow{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.pillrow{grid-template-columns:1fr}}
+.ptour .phead{max-width:760px;margin-bottom:8px}
+.ptour h2{font-size:28px}
+.ptour .lead2{color:var(--muted);font-size:14px;margin-top:8px;line-height:1.55}
+.pcap{font-size:12px;color:var(--muted2);margin-top:12px;text-align:center}
+.pcap b{color:var(--muted);font-weight:600}
+.screens{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:24px}
+.screens.two{grid-template-columns:repeat(2,1fr)}
+
+/* device frames */
+.phone{width:100%;max-width:300px;margin:0 auto;background:#0E1219;border:9px solid #20262f;border-radius:36px;overflow:hidden}
+.phone .notch{height:20px;display:flex;justify-content:center;background:#0E1219}
+.phone .notch:before{content:"";width:90px;height:16px;background:#20262f;border-radius:0 0 12px 12px}
+.phone .scr{padding:14px;height:480px;overflow:hidden;background:var(--bg)}
+.browser{border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#0E1219}
+.browser .bbar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#161A23;border-bottom:1px solid var(--line)}
+.browser .bbar i{width:9px;height:9px;border-radius:50%;background:#3a414f}
+.browser .url{flex:1;background:#0E1219;border:1px solid var(--line);border-radius:6px;font-size:10.5px;color:var(--muted);padding:5px 10px;margin-left:6px}
+.browser .bbody{padding:14px;height:300px;overflow:hidden}
+
+/* wireframe primitives */
+.wf-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.wf-logo{display:flex;align-items:center;gap:8px;font-family:'Sora';font-weight:800;font-size:14px}
+.wf-logo b{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-block}
+.wf-h{font-size:13px;font-weight:700;margin:2px 0 10px;display:flex;align-items:center;justify-content:space-between}
+.wf-h span{font-size:10.5px;color:var(--muted);font-weight:500}
+.wf-tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.wf-tile{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px}
+.wf-tile .k{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.wf-tile .v{font-family:'Sora';font-weight:800;font-size:18px;margin-top:3px}
+.wf-tile .v small{font-size:10px;color:var(--accent);font-weight:600;font-family:'Inter'}
+.wf-list{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 12px}
+.wf-li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11.5px}
+.wf-li:last-child{border-bottom:none}
+.wf-li .ic{width:24px;height:24px;border-radius:7px;background:#1B2029;display:grid;place-items:center;font-size:11px;flex:none}
+.wf-li .t{flex:1;color:var(--text)} .wf-li .t small{display:block;color:var(--muted);font-size:10px}
+.wf-li .x{font-size:10px;font-weight:700;color:var(--accent)}
+.wf-pill{display:inline-block;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(53,224,161,.12);color:var(--accent)}
+.wf-pill.r{background:rgba(255,107,107,.12);color:var(--danger)} .wf-pill.a{background:rgba(246,183,82,.12);color:var(--amber)}
+.wf-btn{background:var(--accent);color:#06281d;font-weight:700;font-size:12px;text-align:center;padding:11px;border-radius:9px;margin-top:12px}
+.wf-stars{color:var(--amber);font-size:13px;letter-spacing:1px}
+.wf-bubble{font-size:11px;padding:9px 11px;border-radius:11px;margin:7px 0;max-width:82%;line-height:1.4}
+.wf-bubble.in{background:var(--panel3);border:1px solid var(--line)}
+.wf-bubble.out{background:rgba(53,224,161,.14);color:#cffae7;margin-left:auto;border:1px solid rgba(53,224,161,.2)}
+.wf-ai{background:rgba(91,141,239,.1);border:1px solid rgba(91,141,239,.25);border-radius:9px;padding:9px;font-size:10.5px;color:#cdd9f5;margin-top:8px}
+.wf-ai b{color:var(--blue)}
+.wf-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.wf-cell{aspect-ratio:1;border-radius:4px}
+.wf-skel{height:9px;border-radius:4px;background:#1B2029;margin:7px 0}
+
+/* workflow */
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:8px}
+.flow .step{flex:1;min-width:140px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.flow .step .num{font-family:'Sora';font-weight:800;color:var(--accent);font-size:12px}
+.flow .step h4{font-size:13.5px;margin:7px 0 5px}
+.flow .step p{font-size:11.5px;color:var(--muted);line-height:1.45}
+.flow .arr{display:flex;align-items:center;color:var(--muted2);font-size:22px;padding:0 4px;flex:none}
+@media(max-width:1080px){.screens,.screens.two{grid-template-columns:1fr} .flow .arr{transform:rotate(90deg);width:100%;justify-content:center;height:26px}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.barlbl{font-size:11px;fill:var(--muted);font-family:'Inter'}
+.axislbl{font-size:11px;fill:var(--muted2);font-family:'Inter';font-weight:600}
+.vlbl{font-size:12px;fill:var(--text);font-weight:700;font-family:'Inter'}
+
+table.dt{width:100%;border-collapse:collapse;font-size:13px}
+table.dt th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:9px 12px;border-bottom:1px solid var(--line)}
+table.dt td{padding:11px 12px;border-bottom:1px solid var(--line);color:var(--text)}
+table.dt td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.dt tr:last-child td{border-bottom:none}
+.barcell{position:relative}
+.barcell .fill{position:absolute;left:0;top:50%;transform:translateY(-50%);height:60%;border-radius:5px;opacity:.18;z-index:0}
+.barcell span{position:relative;z-index:1}
+
+.src{font-size:11px;color:var(--muted2);margin-top:18px;line-height:1.6}
+.src b{color:var(--muted);font-weight:600}
+.foot{font-size:11.5px;color:var(--muted2);text-align:center;padding:30px 0 10px}
+
+@media(max-width:1080px){
+  .kpis{grid-template-columns:repeat(2,1fr)} .feat{grid-template-columns:repeat(2,1fr)}
+  .pricegrid{grid-template-columns:repeat(2,1fr)} .uerow{grid-template-columns:repeat(2,1fr)}
+  .card.span4,.card.span5,.card.span6,.card.span7,.card.span8{grid-column:span 12}
+  .cols,.cols.l,.cols.r{grid-template-columns:1fr} .slide{padding:40px 30px}
+  .slide h2{font-size:32px} .slide h2.big{font-size:38px} .statrow,.statrow.four{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="logo"></span>
+    <div>Vizup<small>Data Dashboards</small></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-view="dash">Market Dashboard</button>
+    <button class="tab" data-view="customer">Customer Insights</button>
+    <button class="tab" data-view="gtm">Go-to-Market</button>
+    <button class="tab" data-view="monetize">Monetization</button>
+    <button class="tab" data-view="compete">Competition</button>
+    <button class="tab" data-view="moat">Moat &amp; Wedge</button>
+    <button class="tab" data-view="validate">Market Validation</button>
+    <button class="tab" data-view="leadnet">Lead Gen Network</button>
+  </div>
+  <span class="tag" id="ctx">Data universe · FY2025–26 · sourced</span>
+</div>
+
+<div class="view active" id="view-dash">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>DATA UNIVERSE · FY2025–26</span>
+        <h2 style="margin-top:14px">India Local Marketing Market — Vizup Intelligence</h2>
+        <p>The opportunity behind Vizup, quantified. Every figure below is sourced from public market reports, government registries and company filings.</p>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid" id="dashgrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · Market dashboard compiled Jun 2026 · Figures are triangulated estimates where marked. Sources listed per chart and in the deck appendix.</div>
+  </div>
+</div>
+
+<div class="view" id="view-customer">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>CUSTOMER INSIGHTS · WHO PAYS &amp; WHY</span>
+        <h2 style="margin-top:14px">Our customer — persona, pain &amp; willingness to pay</h2>
+        <p>The high-touch, non-delivery business owner: how their buyers now decide, what it costs them to stay invisible, why they'll pay, and why nothing they use today actually grows the business. Every stat links to its source.</p>
+      </div>
+    </div>
+    <div class="kpis" id="custkpis"></div>
+    <div class="grid" id="custgrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · Customer insights compiled Jun 2026 · Consumer-behaviour data is global where India-specific figures are unavailable; persona economics are illustrative Vizup models.</div>
+  </div>
+</div>
+
+<div class="view" id="view-gtm">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>GO-TO-MARKET · ACQUIRE · ENGAGE · RETAIN</span>
+        <h2 style="margin-top:14px">Go-to-Market — how we acquire, hook &amp; keep them</h2>
+        <p>A product-led, locality-by-locality engine: win density cheaply, turn the free Visibility Score into a habit-forming daily app, then compound value through reviews, results and added pillars so churn stays low and ARPA climbs. Benchmarks link to source; operating targets are Vizup models.</p>
+      </div>
+    </div>
+    <div class="kpis" id="gtmkpis"></div>
+    <div class="grid" id="gtmgrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · GTM plan · Acquisition mix, CAC, retention &amp; engagement figures are illustrative Vizup operating models, benchmarked to comparable platforms.</div>
+  </div>
+</div>
+
+<div class="view" id="view-monetize">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>MONETIZATION · HOW VIZUP MAKES MONEY</span>
+        <h2 style="margin-top:14px">Monetization — three engines, one expanding account</h2>
+        <p>Vizup lands on a low-friction SaaS subscription, then layers done-for-you services and an ads &amp; lead-marketplace take rate on top — growing blended ARPA from ₹28k to ₹48k as accounts mature, at a 70%+ blended gross margin. India pricing today sits far below global peers, leaving years of expansion headroom.</p>
+      </div>
+    </div>
+    <div class="kpis" id="monkpis"></div>
+    <div class="grid" id="mongrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · Monetization model · Pricing &amp; ARPA are Vizup models; peer ARPA/economics link to public filings &amp; getLatka/Sacra.</div>
+  </div>
+</div>
+
+<div class="view" id="view-compete">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>COMPETITION · WHOSE WALLET SHARE WE TAKE</span>
+        <h2 style="margin-top:14px">Competition — the global proof &amp; the Bangalore wallet</h2>
+        <p>Two halves. <b style="color:var(--text)">Global</b>: a $10B+ category, proven and profitable — yet no global SaaS serves Indian SMBs. <b style="color:var(--text)">Bangalore</b>: where the money actually flows today (Google, Meta, Justdial, agencies, portals) and exactly which slice of that ₹3.5L+ per-SMB wallet Vizup consolidates. Sources link inline.</p>
+      </div>
+    </div>
+    <div class="kpis" id="compkpis"></div>
+    <div class="grid" id="compgrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · Competitive landscape · Peer revenue/valuation from public filings, getLatka/Sacra, Tracxn &amp; Entrackr; positioning is Vizup’s assessment.</div>
+  </div>
+</div>
+
+<div class="view" id="view-moat">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>BANGALORE MOAT &amp; WEDGE · WHY WE WIN</span>
+        <h2 style="margin-top:14px">Bangalore deep-dive — our wedge &amp; technical moat</h2>
+        <p>Scope narrowed to Bengaluru: the local data universe, the wedge that gets us in, and the defensibility that keeps everyone else out — including why a global SaaS player <b style="color:var(--text)">can’t profitably serve this market</b> and why a horizontal LLM like ChatGPT, Claude or Cursor <b style="color:var(--text)">structurally can’t win it</b>.</p>
+      </div>
+    </div>
+    <div class="kpis" id="moatkpis"></div>
+    <div class="grid" id="moatgrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · Moat &amp; wedge · Global-SaaS pricing &amp; AI-search figures are sourced inline; defensibility scoring is Vizup’s assessment.</div>
+  </div>
+</div>
+
+<div class="view" id="view-validate">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>MARKET VALIDATION · LIVE SEARCH DEMAND</span>
+        <h2 style="margin-top:14px">Market validation — what buyers search &amp; who wins today</h2>
+        <p>Real search-intent patterns for our ICP categories in Bengaluru: the top queries buyers type today, estimated demand bands, who currently owns the SERP (Maps 3-pack · directories · aggregators), and the gap no one fills. Query patterns from Google autocomplete &amp; local-SEO research (Jun 2026); volume bands triangulated from India geo-filtered keyword guidance.</p>
+      </div>
+    </div>
+    <div class="kpis" id="valkpis"></div>
+    <div class="grid" id="valgrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · Market validation · Query patterns &amp; SERP structure from public local-SEO research &amp; industry analysis (Jun 2026). Volume bands are India geo-filtered estimates, not live API pulls.</div>
+  </div>
+</div>
+
+<div class="view" id="view-leadnet">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <span class="live"><span class="dot"></span>LEAD GEN NETWORK · METRO AD SURFACES</span>
+        <h2 style="margin-top:14px">Lead generation network — every metro touchpoint, one orchestration layer</h2>
+        <p>Bengaluru’s SMB doesn’t need one ad channel — they need a <b style="color:var(--text)">network</b>: Meta pincode ads, MyGate societies, Swiggy/Zomato, Blinkit zones, Practo, local influencers &amp; more. Vizup becomes the layer that picks, runs, tracks &amp; optimises across all of them — turning fragmented metro inventory into qualified local leads.</p>
+      </div>
+    </div>
+    <div class="kpis" id="leadkpis"></div>
+    <div class="grid" id="leadgrid"></div>
+    <div class="foot">Vizup — Visibility for Everyone · Lead gen network · Platform specs, reach &amp; CPL bands from public platform pages, ad-agency benchmarks &amp; industry reports (Jun 2026). Minimum spends &amp; CPL vary by category &amp; locality.</div>
+  </div>
+</div>
+
+<script>
+
+/* =================================================================
+   DATA UNIVERSE  (all values sourced; see appendix slide)
+   ================================================================= */
+const C = {acc:'#35E0A1',blue:'#5B8DEF',amber:'#F6B752',violet:'#B79CFF',pink:'#FF7AA2',red:'#FF6B6B',mut:'#5E6779'};
+
+/* canonical source URLs (clickable everywhere) */
+const SRC = {
+  pmar:    'https://www.medianews4u.com/indias-ad-market-crosses-%e2%82%b91-55-lakh-crore-in-2025-digital-now-60-of-adex-madison-report-2026/',
+  pmar2:   'https://www.thehindubusinessline.com/info-tech/digital-media-expected-to-take-over-more-than-60-per-cent-of-indias-ad-spends-in-2026/article70675851.ece',
+  pmar3:   'https://www.e4m.co/advertising-news/digital-eclipsing-traditional-adex-137765.html',
+  mordor:  'https://www.mordorintelligence.com/industry-reports/india-location-based-services-market',
+  ryse:    'https://rysevisibility.com/blog/local-seo-statistics/',
+  bizeract:'https://bizeract.com/blog/local-seo-google-business-profile-india',
+  arcenik: 'https://arceniktechnologies.com/blogs/local-seo-guide-small-business-india-2026',
+  whitespark:'https://sunilpratapsingh.com/guides/seo/google-business-profile-categories',
+  ibef:    'https://www.ibef.org/industry/msme',
+  udyamKA: 'https://www.data.gov.in/resource/karnataka-udyam-registration-details-year-2025-26',
+  rdRest:  'https://rentechdigital.com/smartscraper/business-report-details/india/karnataka/list-of-restaurants-in-bengaluru',
+  rdGym:   'https://rentechdigital.com/smartscraper/business-report-details/india/karnataka/list-of-gyms-in-bengaluru',
+  rdSalon: 'https://rentechdigital.com/smartscraper/business-report-details/india/list-of-beauty-salons-in-karnataka',
+  rdFit:   'https://rentechdigital.com/smartscraper/business-report-details/india/list-of-fitness-centers-in-karnataka',
+  rdDental:'https://rentechdigital.com/smartscraper/business-report-details/list-of-dental-clinics-in-india',
+  rdRE:    'https://rentechdigital.com/smartscraper/business-report-details/list-of-real-estate-agents-in-india',
+  rdCRE:   'https://rentechdigital.com/smartscraper/business-report-details/list-of-commercial-real-estate-agencies-in-india',
+  latkaBE: 'https://getlatka.com/companies/birdeye',
+  latkaPo: 'https://getlatka.com/companies/podium',
+  sacraPo: 'https://sacra.com/c/podium/',
+  cbUber:  'https://www.cbinsights.com/company/uberallcom/financials',
+  jdAR:    'https://images.jdmagicbox.com/investors/justdial-annual-report-2024-25.pdf',
+  jdPres:  'https://images.jdmagicbox.com/investors/justdial-corporate-presentation-april-2025-250418110249.pdf',
+  yext:    'https://investors.yext.com/sec-filings/all-sec-filings/content/0001614178-25-000020/q4fy25shareholderletter.htm',
+  yextSW:  'https://simplywall.st/stocks/us/software/nyse-yext/yext',
+  soci:    'https://www.clay.com/dossier/soci-funding',
+  thryv:   'https://investor.thryv.com/news/news-details/2026/Thryv-Achieves-SaaS-Revenue-Growth-of-34-in-Full-Year-2025-Shifts-Focus-to-AI-Enabled-Market-Sell-Grow-Platform-to-Empower-SMBs/default.aspx',
+  weave:   'https://investors.getweave.com/news/news-details/2026/Weave-Announces-Fourth-Quarter-and-Full-Year-2025-Financial-Results/default.aspx',
+  fresha:  'https://techcrunch.com/2026/05/21/booking-platform-fresha-announces-80m-investment-unicorn-valuation/',
+  booksy:  'https://getlatka.com/companies/booksy',
+  vagaro:  'https://tracxn.com/d/companies/vagaro/__j3cOBHRE4nkDSXmFbDhBmoyd18JGmNkyk0fIYb35hSA',
+  brightlocal:'https://www.brightlocal.com/research/local-consumer-review-survey/',
+  hbs:     'https://www.hbs.edu/ris/Publication%20Files/12-016_a7e4a5a2-03f9-490d-b093-8f951238dba2.pdf',
+  renew:   'https://renewlocal.com/blog/how-much-are-google-reviews-worth-roi',
+  bif:     'https://broadbandindiaforum.in/wp-content/uploads/2024/12/Leveraging-Online-Ads-for-India-Unpacking-the-Impact-of-Online-Ads-on-MSMEs-and-Startups-2024.pdf',
+  paynearby:'https://mediabrief.com/paynearby-msme-digital-index-2024/',
+  hobo:    'https://hobo.video/blog/small-business-digital-budget-2025/',
+  constant:'https://news.constantcontact.com/2026-06-10-The-Rise-of-the-SMB-Creator-How-Small-Businesses-are-Leveraging-Social-Media-and-AI-to-Capture-Consumer-Attention',
+  maplift: 'https://www.maplift.app/blog/review-software-comparison',
+  proreview:'https://proreviewcards.com/birdeye-vs-podium',
+  ziptie:  'https://ziptie.dev/blog/local-seo-for-ai-search/',
+  mapatlas:'https://mapatlas.eu/blog/google-ai-overviews-local-business',
+  aimode:  'https://pasqualepillitteri.it/en/news/811/google-ai-mode-zero-click-seo-2026-en',
+  ucRev:   'https://entrackr.com/fintrackr/urban-company-posts-rs-1144-cr-revenue-and-rs-285-cr-pbt-in-fy25-9373371',
+  ucIPO:   'https://sg.finance.yahoo.com/news/indias-urban-company-jumps-58-041858944.html',
+  nobrokerT:'https://tracxn.com/d/companies/nobroker/__P5szSU2_yUD6zK8XvpxxDC27tnywWrQ0ruK7T7Uy3xE',
+  rdParlour:'https://rentechdigital.com/smartscraper/business-report-details/india/karnataka/list-of-beauty-parlours-in-bengaluru',
+  rdDentalBlr:'https://rentechdigital.com/smartscraper/business-report-details/india/karnataka/list-of-dental-clinics-in-bengaluru',
+  rdGymBlr:'https://rentechdigital.com/smartscraper/business-report-details/india/karnataka/list-of-gyms-in-bengaluru',
+  fkcci:   'https://www.fkcci.org/',
+  ksha:    'https://ksha.co.in/about.php',
+  nrai:    'https://nrai.org/',
+  onecity: 'https://onecity.co.in/blog/how-to-get-more-leads-from-google-my-business-bangalore/',
+  onecityKw:'https://onecity.co.in/blog/bangalore-neighborhood-keyword-targeting/',
+  bizeract2:'https://bizeract.com/blog/local-seo-google-business-profile-india',
+  mapliftCit:'https://www.maplift.app/blog/local-seo-citation-building-india',
+  seeknext:'https://seeknext.com/keyword-research-in-bangalore-a-guide-for-2026/',
+  practo:  'https://www.practo.com/',
+  zomato:  'https://www.zomato.com/bangalore',
+  nobroker:'https://www.nobroker.in/',
+  mygate:  'https://mygate.com/ad-platform/',
+  mygateH: 'https://help.mygate.in/articles/136258-how-can-i-advertise-my-company-or-product-on-the-mygate-app',
+  zomatoAds:'https://www.zomato.com/brand-ads/',
+  zomatoSoc:'https://www.zomato.com/social-ads/',
+  practoR: 'https://help.practo.com/practo-reach/practo-reach-faqs/',
+  metaCTWA:'https://www.mindomega.com/meta-ads/',
+  fluxira: 'https://www.fluxiradigital.com/location-based-marketing-india-hyperlocal-ads/',
+  inc42mg: 'https://inc42.com/buzz/mygate-trims-fy25-loss-by-61-to-%E2%82%B915-4-cr/',
+  ladya:   'https://ladya.in/learn/audience-targeting',
+  urbanCo: 'https://www.urbancompany.com/',
+  magicpin:'https://magicpin.in/',
+};
+const link = (url,txt) => `<a href="${url}" target="_blank" rel="noopener">${txt}</a>`;
+
+const D = {
+  // India ADEX, ₹ crore  (Pitch Madison Advertising Report 2026)
+  adex:[
+    {yr:'2024', digital:76261, trad:62688},
+    {yr:'2025', digital:93156, trad:61949},
+    {yr:'2026E',digital:111976,trad:62629},
+  ],
+  // MSME digital ad spend ₹ crore (PMAR 2026)
+  msme:[{yr:'2024',v:29598},{yr:'2025',v:35814},{yr:'2026E',v:42976}],
+  // India Location-Based Services market, US$ B (Mordor Intelligence)
+  lbs:[{yr:'2025',v:1.89},{yr:'2026',v:2.26},{yr:'2027',v:2.70},{yr:'2028',v:3.23},{yr:'2029',v:3.86},{yr:'2030',v:4.61}],
+  // Bangalore target businesses by segment (Vizup triangulation, see note)
+  segments:[
+    {n:'Retail (apparel · jewellery · electronics · furniture · eyewear)', v:82000, c:C.acc},
+    {n:'Food & dining (dine-in restaurants · cafés · bakeries)', v:38000, c:C.blue},
+    {n:'Home & repair services (showroom / on-site)', v:36000, c:C.amber},
+    {n:'Beauty & wellness (salons · spas · aesthetic)', v:31000, c:C.violet},
+    {n:'Education & coaching centres', v:28000, c:C.pink},
+    {n:'Real estate & interiors (brokers · agencies)', v:26000, c:C.acc},
+    {n:'Health & clinics (dental · derma · physio · diagnostics)', v:22000, c:C.blue},
+    {n:'Events · photography · pro services', v:18000, c:C.amber},
+    {n:'Automotive (service · dealers · accessories)', v:14000, c:C.violet},
+    {n:'Fitness (gyms · studios · wellness)', v:9000, c:C.pink},
+  ],
+  // Digital-visibility gap: % of establishments with NO website (SmartScrapers / RentechDigital, Apr 2026)
+  gap:[
+    {n:'Dental clinics (India)', v:69},
+    {n:'Restaurants (Bengaluru)', v:64},
+    {n:'Real-estate agents (India)', v:58},
+    {n:'Commercial RE agencies (India)', v:58},
+    {n:'Gyms (Bengaluru)', v:57},
+  ],
+  // Comparable local-marketing platforms — ARR US$M (getLatka / Sacra, 2024)
+  comps:[
+    {n:'Podium', arr:219.9, val:'$3.0B val.', c:C.acc},
+    {n:'Birdeye', arr:146.8, val:'$93M raised', c:C.blue},
+    {n:'Uberall', arr:75, val:'$166M raised', c:C.amber},
+    {n:'Justdial (India)', arr:137, val:'₹1,142cr rev', c:C.violet},
+  ],
+  // TAM / SAM / SOM (annual local-marketing & visibility spend)
+  funnel:[
+    {n:'TAM — India high-touch local marketing & visibility spend', v:'₹52,000 cr', s:'≈ $6.2B · ~14M physical, non-delivery SMBs', w:100, c:C.acc},
+    {n:'SAM — high-AOV / human-touch SMBs, top 8 metros', v:'₹14,500 cr', s:'≈ $1.7B · ~4.0M businesses', w:62, c:C.blue},
+    {n:'SOM — Bengaluru beachhead (annual addressable)', v:'₹1,200 cr', s:'≈ $145M · ~3.0L target businesses × ₹40k', w:30, c:C.violet},
+    {n:'Vizup Year-5 ARR target', v:'₹216 cr', s:'≈ $26M · 45,000 paying businesses', w:12, c:C.amber},
+  ],
+  // 5-year plan
+  plan:[
+    {yr:'Y1', cust:1200, arr:3.4},
+    {yr:'Y2', cust:4500, arr:15},
+    {yr:'Y3', cust:11000, arr:42},
+    {yr:'Y4', cust:24000, arr:103},
+    {yr:'Y5', cust:45000, arr:216},
+  ],
+  // Revenue mix
+  mix:[
+    {n:'SaaS subscriptions', v:58, c:C.acc},
+    {n:'Done-for-you growth services', v:27, c:C.blue},
+    {n:'Ads & lead marketplace (take rate)', v:15, c:C.amber},
+  ],
+  // Growth rates across the opportunity (CAGR / YoY %)
+  cagr:[
+    {n:'India digital ADEX', v:22, c:C.acc},
+    {n:'MSME digital ad spend', v:21, c:C.blue},
+    {n:'Location-based services (to 2030)', v:19.5, c:C.violet},
+    {n:'Total India ADEX', v:12, c:C.amber},
+    {n:'India GDP (nominal, approx)', v:10, c:C.mut},
+  ],
+  // Justdial quarterly operating revenue, ₹ million (corporate presentation Apr-2025)
+  jdRev:[
+    {q:"4Q'23",v:2325},{q:"1Q'24",v:2470},{q:"2Q'24",v:2606},{q:"3Q'24",v:2650},
+    {q:"4Q'24",v:2703},{q:"1Q'25",v:2806},{q:"2Q'25",v:2848},{q:"3Q'25",v:2873},{q:"4Q'25",v:2892},
+  ],
+  // Justdial active listings, million (same source) — supply grows, monetisation stalls
+  jdList:[
+    {q:"4Q'23",v:36.5},{q:"1Q'24",v:38.0},{q:"2Q'24",v:40.2},{q:"3Q'24",v:41.6},
+    {q:"4Q'24",v:43.6},{q:"1Q'25",v:44.9},{q:"2Q'25",v:46.2},{q:"3Q'25",v:47.5},{q:"4Q'25",v:48.8},
+  ],
+  // Local-search & buyer-behaviour signals
+  behavior:[
+    {n:'46%', t:'of all Google searches carry local intent', s:'Google / BrightLocal 2024', k:'arcenik'},
+    {n:'+900%', t:'growth in "near me" searches over two years', s:'RyseVisibility 2026', k:'ryse'},
+    {n:'44%', t:'of local-search clicks go to the Maps "3-pack"', s:'BrightLocal 2024', k:'bizeract'},
+    {n:'78%', t:'of local mobile searches end in an offline purchase', s:'Arcenik 2026', k:'arcenik'},
+    {n:'88%', t:'of local searches convert to a call/visit in 24h', s:'Arcenik 2026', k:'arcenik'},
+    {n:'28%', t:'of "near me" searches end in a purchase', s:'RyseVisibility 2026', k:'ryse'},
+  ],
+  // What a well-run Google Business Profile delivers
+  gbp:[
+    {n:'1,260', t:'avg monthly views per GBP listing', s:'Birdeye 2025', k:'whitespark'},
+    {n:'595', t:'calls/yr from a verified profile (~50/mo)', s:'RyseVisibility 2026', k:'ryse'},
+    {n:'+520%', t:'more calls for profiles with 100+ photos', s:'RyseVisibility 2026', k:'ryse'},
+    {n:'70%', t:'more likely to visit a complete profile', s:'RyseVisibility 2026', k:'ryse'},
+    {n:'2.7×', t:'more likely to trust a complete profile', s:'RyseVisibility 2026', k:'ryse'},
+    {n:'32%', t:'of local-pack rank weight = GBP signals', s:'Whitespark 2026', k:'whitespark'},
+  ],
+  // Justdial scale snapshot (FY25)
+  jdSnap:[
+    {n:'₹1,142 cr', t:'FY25 operating revenue', s:'+9.5% YoY'},
+    {n:'48.8 M', t:'active listings', s:'+11.9% YoY'},
+    {n:'6.13 L', t:'paid advertiser campaigns', s:'only +5.1% YoY'},
+    {n:'191.3 M', t:'quarterly unique visitors', s:'86.9% mobile'},
+    {n:'38.2%', t:'net profit margin', s:'asset-light, prepaid'},
+    {n:'~0.6%', t:'QoQ revenue growth (4Q FY25)', s:'monetisation plateau'},
+  ],
+  // Comparable platforms — full benchmark table
+  compTable:[
+    {n:'Podium (US)', arr:'$219.9M', cust:'90,000+', arpa:'≈ $2,440', extra:'$3.0B valuation · 11.2× rev', url:'sacraPo'},
+    {n:'Birdeye (US)', arr:'$146.8M', cust:'80,000', arpa:'≈ $1,835', extra:'$93M raised', url:'latkaBE'},
+    {n:'Uberall (EU)', arr:'≈ $75M', cust:'multi-loc brands', arpa:'enterprise', extra:'$166M raised', url:'cbUber'},
+    {n:'Justdial (IN)', arr:'$137M', cust:'613,290 campaigns', arpa:'≈ $223 / ₹18.6k', extra:'directory model', url:'jdAR'},
+    {n:'Vizup (target)', arr:'₹216 cr (Y5)', cust:'45,000', arpa:'≈ $480 / ₹40k', extra:'India-native full-stack', url:null},
+  ],
+  // Bengaluru segment → annual spend potential (businesses × ₹40k ARPA)
+  segRev:[], // filled below
+  // Bengaluru micro-market rollout plan
+  micro:[
+    {n:'Indiranagar + CBD', biz:24000, ph:'Phase 1', c:C.acc},
+    {n:'Koramangala + HSR', biz:31000, ph:'Phase 1', c:C.acc},
+    {n:'Jayanagar + JP Nagar', biz:27000, ph:'Phase 2', c:C.blue},
+    {n:'Whitefield + Marathahalli', biz:29000, ph:'Phase 2', c:C.blue},
+    {n:'Yelahanka + North BLR', biz:21000, ph:'Phase 3', c:C.violet},
+    {n:'Rest of metro', biz:172000, ph:'Phase 3', c:C.violet},
+  ],
+};
+D.segRev = D.segments.map(s=>({n:s.n.split(' (')[0], v:Math.round(s.v*40000/1e7), c:s.c})); // ₹ crore
+
+/* ---- Global category landscape ---- */
+const SIG={win:C.acc, steady:C.blue, warn:C.amber};
+D.globalPlayers=[
+  {n:'Thryv',    geo:'US',    focus:'SMB market·sell·grow SaaS (ex-Yellow Pages)', rev:461, revL:'$461M SaaS', val:'NASDAQ · SaaS +34% YoY · 200k+ SMBs', sig:'win',    url:'thryv'},
+  {n:'Yext',     geo:'US',    focus:'Digital presence / listings',                 rev:447, revL:'$447M',      val:'mkt cap ~$540M · only +4% · layoffs', sig:'warn',   url:'yextSW'},
+  {n:'Weave',    geo:'US',    focus:'Healthcare comms (vertical SaaS)',            rev:239, revL:'$239M',      val:'NYSE · +17% · profitable FCF · 40k loc', sig:'win',  url:'weave'},
+  {n:'Podium',   geo:'US',    focus:'Messaging · reviews · payments',              rev:220, revL:'$220M ARR',  val:'$3.0B valuation (2021) · 90k+ SMBs',  sig:'win',    url:'sacraPo'},
+  {n:'Birdeye',  geo:'US',    focus:'Reputation / customer experience',            rev:147, revL:'$147M ARR',  val:'$93M raised · 80k customers',         sig:'steady', url:'latkaBE'},
+  {n:'Justdial', geo:'India', focus:'Local search directory',                      rev:137, revL:'$137M',      val:'listed · +9.5% · monetisation plateau', sig:'warn', url:'jdAR'},
+  {n:'SOCi',     geo:'US',    focus:'AI local marketing, multi-location',          rev:100, revL:'$100M ARR',  val:'$237M raised · 700+ brands · agentic AI', sig:'win', url:'soci'},
+  {n:'Uberall',  geo:'EU',    focus:'Listings / multi-location presence',          rev:75,  revL:'≈$75M',      val:'$166M raised',                        sig:'steady', url:'cbUber'},
+  {n:'Booksy',   geo:'US/EU', focus:'Beauty & barber booking',                     rev:66,  revL:'$66M',       val:'$119M raised · +87% YoY · 13M users',  sig:'win',    url:'booksy'},
+  {n:'Fresha',   geo:'UK',    focus:'Beauty/wellness booking + payments',          rev:43,  revL:'$43M ARR · $140M run-rate', val:'$1B+ unicorn · KKR 2026 · $15B GMV', sig:'win', url:'fresha'},
+];
+D.signalsWin=[
+  {n:'$1.0B', t:'Fresha hits unicorn status (KKR, May 2026) on $15B GMV — profitable', k:'fresha'},
+  {n:'$3.0B', t:'Podium valuation — payments attach unlocked the model', k:'sacraPo'},
+  {n:'+34%', t:'Thryv SaaS growth after pivoting off legacy Yellow Pages print', k:'thryv'},
+  {n:'$100M', t:'SOCi ARR built on AI "agentic" local marketing', k:'soci'},
+];
+D.signalsWarn=[
+  {n:'+4%', t:'Yext revenue growth has stalled; stock down ~70% from highs, repeated layoffs', k:'yextSW'},
+  {n:'$156M', t:'ReachLocal — ~$1B peak value → sold to Gannett (2016), wound down', k:null},
+  {n:'$13B→', t:'Groupon — local-deals model collapsed from its 2011 IPO peak', k:null},
+  {n:'~0.6%', t:'Justdial QoQ revenue growth — the directory model has plateaued', k:'jdAR'},
+];
+D.trendWork=[
+  'Full-stack: presence + reviews + messaging + <b>payments</b> in one app',
+  'Vertical depth (Weave→healthcare, Fresha/Booksy→beauty) beats generic',
+  '<b>Payments / GMV attach</b> drives margin, stickiness & expansion',
+  'AI agents collapse the cost to serve millions of small businesses',
+  'Capital efficiency & profitability (Fresha, Weave, Vagaro all profitable)',
+];
+D.trendDie=[
+  'Listings-only / directory models (Yext stalling, Justdial plateau)',
+  'Daily-deals & discount marketplaces (Groupon)',
+  'One-off agency services with no product or data',
+  'Horizontal "presence" with no engagement or transaction layer',
+  'Legacy print/Yellow-Pages economics (forced Thryv to pivot)',
+];
+// growth-vs-scale scatter (revenue $M × YoY growth %)
+D.scatter=[
+  {n:'Thryv',  x:461, y:34,  c:SIG.win,    dx:10, dy:4},
+  {n:'Yext',   x:447, y:4,   c:SIG.warn,   dx:-10, dy:14, anchor:'end'},
+  {n:'Weave',  x:239, y:17,  c:SIG.win,    dx:10, dy:4},
+  {n:'Podium', x:220, y:20,  c:SIG.win,    dx:10, dy:-8},
+  {n:'Birdeye',x:147, y:47,  c:SIG.steady, dx:10, dy:4},
+  {n:'Justdial',x:137,y:9.5, c:SIG.warn,   dx:10, dy:12},
+  {n:'SOCi*',  x:100, y:30,  c:SIG.win,    dx:10, dy:-6},
+  {n:'Booksy', x:66,  y:87,  c:SIG.win,    dx:12, dy:4},
+  {n:'Fresha', x:43,  y:60,  c:SIG.win,    dx:12, dy:4},
+];
+// category exits & funding events
+D.timeline=[
+  {y:'2011', tag:'IPO',     c:C.violet, t:'<b>Groupon IPO</b> (~$13B) — local-deals model peaks, then unravels.'},
+  {y:'2016', tag:'M&amp;A', c:C.amber,  t:'<b>ReachLocal → Gannett</b> ($156M, from ~$1B peak) &amp; <b>Yodle → Web.com</b> ($342M). Lead-gen consolidates.'},
+  {y:'2017', tag:'IPO',     c:C.blue,   t:'<b>Yext IPO</b> on NYSE — the digital-presence category goes public.'},
+  {y:'2021', tag:'Funding', c:C.acc,    t:'Peak capital: <b>Podium $201M @ $3.0B</b> · <b>Vagaro → $1B</b> · <b>Uberall $115M Series C</b>.'},
+  {y:'2022', tag:'Funding', c:C.blue,   t:'<b>Birdeye</b> raises $60M Series C; reputation/CX scaling.'},
+  {y:'2023', tag:'Mixed',   c:C.amber,  t:'<b>SOCi raises $120M</b> (JMI Equity) for AI · <b>Yext begins layoffs</b> (~8%).'},
+  {y:'2024', tag:'Mixed',   c:C.blue,   t:'<b>Yext acquires Hearsay + 12% RIF</b> · <b>Booksy +87%</b> · <b>Weave turns FCF-positive</b>.'},
+  {y:'2025', tag:'Signal',  c:C.acc,    t:'<b>Thryv completes SaaS pivot</b> (Keap) — SaaS revenue +34% YoY.'},
+  {y:'2026', tag:'Funding', c:C.acc,    t:'<b>Fresha → $1.0B unicorn</b> (KKR $80M) on $15B GMV, profitable. The model is proven.'},
+];
+// customer personas
+D.personas=[
+  {init:'P', name:'Priya', role:'Salon &amp; spa owner', loc:'Indiranagar', aov:'₹1,200 AOV', c:C.violet,
+   pain:'Quiet midweek chairs; lives on Instagram DMs &amp; walk-ins; invisible on Maps next to chain salons; no-shows kill margin.',
+   pay:'Fills empty slots &amp; cuts no-shows — each retained client ≈ <b>₹30k/yr</b>.',
+   value:'Online booking, WhatsApp reminders, review engine, "near me" ranking.', wtp:'Growth · ₹3,999/mo'},
+  {init:'A', name:'Dr. Arjun', role:'Dentist / clinic owner', loc:'Koramangala', aov:'₹15k–₹80k AOV', c:C.blue,
+   pain:'Patients trust-check online first; clinic shows 9 reviews vs chains’ 200+; high-value leads leak to competitors.',
+   pay:'One implant case = <b>₹60k+</b>. For a clinic, reputation literally is revenue.',
+   value:'Review generation, GBP rank, lead inbox, AI replies in Kannada &amp; English.', wtp:'Scale · ₹7,999/mo'},
+  {init:'R', name:'Rohan', role:'Real-estate broker', loc:'Whitefield', aov:'₹1–3 Cr deals', c:C.amber,
+   pain:'Portal leads are costly &amp; junk; no personal brand; competes with 100 brokers for the same flat.',
+   pay:'A <b>single extra closing</b> pays for Vizup for years.',
+   value:'Local SEO, lead capture, WhatsApp follow-up, verified reviews &amp; trust signals.', wtp:'Scale+ · custom'},
+  {init:'N', name:'Anita', role:'Boutique &amp; furniture showroom', loc:'Jayanagar', aov:'₹5k–₹50k AOV', c:C.acc,
+   pain:'Footfall down; buyers browse online then visit; invisible in "near me"; losing to malls &amp; D2C brands.',
+   pay:'Drives <b>qualified store visits</b> — touch-&amp;-feel converts in person.',
+   value:'Maps visibility, catalogue, offer campaigns, retargeting, review building.', wtp:'Growth · ₹3,999/mo'},
+];
+// ROI / why they pay
+D.roi=[
+  {p:'Priya — Salon', cost:'₹48k', unit:'₹30k (client LTV)', be:'1.6 clients/yr', pay:'< 1 month'},
+  {p:'Dr. Arjun — Dental', cost:'₹96k', unit:'₹60k (one implant)', be:'1.6 cases/yr', pay:'< 1 month'},
+  {p:'Rohan — Real estate', cost:'₹96k+', unit:'₹3–9L (one deal)', be:'< 1 deal/yr', pay:'days'},
+  {p:'Anita — Showroom', cost:'₹48k', unit:'₹15k (avg sale)', be:'3.2 sales/yr', pay:'< 1 month'},
+];
+D.painPoints=[
+  {n:'Invisible', t:'Customers searching right now on Maps &amp; "near me" simply can’t find them.'},
+  {n:'Untrusted', t:'Thin, stale reviews vs chains — even when found, they’re not chosen.'},
+  {n:'Fragmented', t:'Justdial + Google + Instagram + WhatsApp + agency — nothing connected.'},
+  {n:'No time/skill', t:'Owners run the business; they can’t run local SEO, content &amp; ad campaigns.'},
+  {n:'No ROI clarity', t:'They spend on ads &amp; listings with zero proof of what actually drives footfall.'},
+];
+D.whyTools=[
+  {t:'Justdial', does:'Paid directory listing', fails:'Pay-to-rank, junk leads, no ownership of customer relationship'},
+  {t:'Google Business Profile', does:'Free listing + Maps', fails:'DIY, fragmented, no reviews/SEO/marketing automation'},
+  {t:'Instagram / Meta', does:'Brand &amp; reach', fails:'Vanity metrics, no booking/conversion, weak local intent'},
+  {t:'Local agency', does:'Done-for-you services', fails:'Expensive, opaque, no product, no real-time data'},
+  {t:'WhatsApp (manual)', does:'Customer chat', fails:'Unstructured, no CRM, no campaigns, no analytics'},
+  {t:'Vizup', does:'All of the above, unified', fails:'', us:true},
+];
+/* ---- CUSTOMER INSIGHTS data ---- */
+// reputation = a hard filter (BrightLocal LCRS 2026 / RyseVisibility 2026)
+D.consumerFilter=[
+  {n:'Read reviews before choosing a local business', v:97, k:'brightlocal'},
+  {n:'Prefer businesses that reply to all reviews', v:89, k:'ryse'},
+  {n:'Won’t use a business rated under 4 stars', v:68, k:'brightlocal'},
+  {n:'Only trust reviews from the last 3 months', v:74, k:'brightlocal'},
+  {n:'Won’t use a business with under 20 reviews', v:47, k:'brightlocal'},
+  {n:'Will only consider 4.5★ and above', v:31, k:'brightlocal'},
+];
+// how consumers discover & decide
+D.discovery=[
+  {n:'99%', t:'used the internet to find a local business this year', s:'RyseVisibility 2026', k:'ryse'},
+  {n:'96%', t:'discover nearby businesses through online search', s:'RyseVisibility 2026', k:'ryse'},
+  {n:'83%', t:'use Google to read local-business reviews', s:'RyseVisibility 2026', k:'ryse'},
+  {n:'76%', t:'who search nearby on mobile visit a store the same day', s:'RyseVisibility 2026', k:'ryse'},
+  {n:'49%', t:'trust online reviews as much as a friend’s recommendation', s:'RyseVisibility 2026', k:'ryse'},
+  {n:'45%', t:'of businesses get booking requests via their Google profile', s:'RyseVisibility 2026', k:'ryse'},
+];
+// reviews → revenue (Harvard / HBS · Spiegel · renewlocal)
+D.reviewRev=[
+  {n:'+5–9%', t:'annual revenue per +1 star (independent businesses)', s:'Harvard / HBS (Luca)', k:'hbs'},
+  {n:'270%', t:'higher conversion for items with reviews vs none', s:'Spiegel Research', k:'renew'},
+  {n:'₹2.5–4.5L', t:'extra/yr per star on a ₹50L-revenue business', s:'derived from HBS 5–9%', k:'renew'},
+  {n:'3%', t:'of consumers will even consider a business below 3 stars', s:'renewlocal 2026', k:'renew'},
+];
+// India SMB digital budget mix (Hobo / RedSeer 2025)
+D.smbBudget=[
+  {n:'Social media ads', v:32, c:C.acc},
+  {n:'SEO &amp; content', v:20, c:C.blue},
+  {n:'Website &amp; tech', v:20, c:C.violet},
+  {n:'Influencer / UGC', v:16, c:C.amber},
+  {n:'Email / CRM', v:12, c:C.pink},
+];
+// India SMB adoption & pain (BIF 2024 / PayNearby 2024 / KPMG)
+D.smbAdoption=[
+  {n:'80%', t:'of Indian SMBs have used online ads', s:'Broadband India Forum 2024', k:'bif'},
+  {n:'71%', t:'increased their digital spend in 2024', s:'KPMG (via Hobo 2025)', k:'hobo'},
+  {n:'72%', t:'already use 2+ online platforms', s:'Broadband India Forum 2024', k:'bif'},
+  {n:'65%', t:'use some digital tech for daily operations', s:'PayNearby MSME Index 2024', k:'paynearby'},
+  {n:'53%', t:'of owners spend ≤10 hrs/week on marketing — time-poor', s:'SMB marketing survey 2025', k:'constant'},
+  {n:'47%', t:'handle all their marketing themselves (DIY)', s:'SMB marketing survey 2025', k:'constant'},
+];
+// segment economics — value of growth dwarfs the price
+D.segEcon=[
+  {seg:'Real estate &amp; interiors', biz:'26,000', aov:'₹1–3 Cr deal', extra:'₹3–9L per deal', tier:'Scale+'},
+  {seg:'Education &amp; coaching', biz:'28,000', aov:'₹35k course', extra:'₹18.2L', tier:'Growth'},
+  {seg:'Retail (touch &amp; feel)', biz:'82,000', aov:'₹5k–50k', extra:'₹7.8L', tier:'Growth'},
+  {seg:'Dental &amp; clinics', biz:'22,000', aov:'₹15k–80k', extra:'₹7.8L', tier:'Scale'},
+  {seg:'Salons &amp; beauty', biz:'31,000', aov:'₹1,200', extra:'₹62k', tier:'Growth'},
+  {seg:'Fitness &amp; wellness', biz:'9,000', aov:'₹2k–25k/mo', extra:'₹1.2L', tier:'Growth'},
+];
+// what they ALREADY spend, fragmented (₹/yr) vs Vizup
+D.wtp=[
+  {n:'Managed Google/Meta ads', v:180000, c:C.amber},
+  {n:'Local SEO agency retainer', v:120000, c:C.blue},
+  {n:'Content / photography', v:40000, c:C.violet},
+  {n:'Justdial paid listing', v:18600, c:C.pink},
+  {n:'Vizup — all-in-one', v:48000, c:C.acc},
+];
+// Vizup PLG acquisition funnel (model)
+D.acqFunnel=[
+  {n:'Free Visibility Score audit', v:'Top of funnel', s:'viral, self-qualifying — owners see their gap', w:100, c:C.acc},
+  {n:'Activate — claim / fix listing', v:'~45%', s:'first value in minutes, no sales call', w:55, c:C.blue},
+  {n:'Convert to paid (Spark / Growth)', v:'~18%', s:'land on a monthly plan', w:32, c:C.violet},
+  {n:'Expand — add pillars / upgrade', v:'1.8× NRR', s:'multi-product wallet grows ARPA', w:18, c:C.amber},
+];
+
+/* =================================================================
+   GO-TO-MARKET data — Bangalore, ready-to-execute
+   ================================================================= */
+// "Our GTM is the product" — every acquisition motion mirrors what we sell
+D.mirror=[
+  {us:'We rank ourselves for “salon software Indiranagar” &amp; “near me” in our category', sell:'Local SEO &amp; “near me” ranking — the exact service we sell'},
+  {us:'We win a street, then neighbours sign on visible proof &amp; referrals', sell:'Reputation, referral &amp; density engine'},
+  {us:'We open every conversation with a free Visibility Score audit', sell:'The Visibility Score &amp; competitor analytics product itself'},
+  {us:'We onboard &amp; nudge owners on WhatsApp in Kannada/English', sell:'WhatsApp engagement, reminders &amp; lead inbox'},
+  {us:'We prove ROI with a weekly visibility &amp; leads report', sell:'The ROI dashboard &amp; monthly insights'},
+];
+// ICP — beachhead definition criteria
+D.icpCriteria=[
+  {n:'Firmographic', t:'Single-owner, 1–3 locations, 2–8 yrs old, physical premises in a target locality, high-touch or high-AOV, <b>non-delivery</b>.'},
+  {n:'Behavioural', t:'Already on Google Maps &amp; Instagram; 10–60 reviews; <b>no or weak website</b>; spends ₹8–20k/mo sporadically on ads or a directory.'},
+  {n:'Pain triggers', t:'Quiet midweek footfall, no-shows, junk portal leads, losing “near me” to chains, <b>zero proof of marketing ROI</b>.'},
+  {n:'Qualifying', t:'Owner is the decision-maker &amp; reachable on WhatsApp; ₹1,499+/mo is affordable; <b>one extra customer/week materially matters</b>.'},
+];
+// ICP — public Bengaluru data by segment (SmartScrapers/RentechDigital, Apr 2026)
+D.icpData=[
+  {seg:'Salons &amp; spas', listed:'1,686', solo:'92%', age:'4.1 yr', noweb:'~55%', aov:'₹800–5,000', tier:'Tier 1', k:'rdSalon'},
+  {seg:'Beauty parlours', listed:'1,673', solo:'78%', age:'4.7 yr', noweb:'51%', aov:'₹600–2,500', tier:'Tier 1', k:'rdParlour'},
+  {seg:'Dental clinics', listed:'1,313', solo:'78%', age:'5.2 yr', noweb:'38%', aov:'₹15k–80k', tier:'Tier 1', k:'rdDentalBlr'},
+  {seg:'Dine-in restaurants &amp; cafés', listed:'4,424', solo:'80%', age:'4.7 yr', noweb:'64%', aov:'₹400–1,500', tier:'Tier 2', k:'rdRest'},
+  {seg:'Gyms &amp; fitness studios', listed:'1,492', solo:'79%', age:'4.8 yr', noweb:'57%', aov:'₹1.5k–25k/mo', tier:'Tier 2', k:'rdGymBlr'},
+  {seg:'Real-estate brokers / interiors', listed:'high', solo:'high', age:'—', noweb:'58%', aov:'₹1–9L / deal', tier:'Tier 1', k:'rdRE'},
+];
+// ICP composite priority score (weighted: deal value × pain × density × WTP × decision speed)
+D.icpScore=[
+  {n:'Dental &amp; aesthetic clinics', v:92, c:C.acc},
+  {n:'Salons &amp; spas', v:88, c:C.acc},
+  {n:'Real estate &amp; interiors', v:85, c:C.blue},
+  {n:'Dine-in restaurants &amp; cafés', v:74, c:C.blue},
+  {n:'Gyms &amp; fitness studios', v:70, c:C.violet},
+  {n:'Specialty retail (touch &amp; feel)', v:66, c:C.violet},
+];
+// negative ICP — who we deliberately don't target
+D.icpOut=[
+  {n:'Pure delivery / cloud kitchens', t:'No walk-in, no local discovery need; owned by aggregators.'},
+  {n:'E-commerce / D2C only', t:'National/online demand, not “near me” local intent.'},
+  {n:'Ultra-low-AOV, high-frequency', t:'₹<150 ticket with no margin to fund a subscription.'},
+  {n:'Large chains w/ in-house teams', t:'Already have agencies &amp; martech; long enterprise cycles.'},
+  {n:'No-intent informal micro', t:'Cash-only, no growth ambition — not ready for any tool.'},
+];
+// acquisition channels — the actual motion, why it works in BLR, CAC, share, KPI
+D.acqChannels=[
+  {n:'Hyperlocal field sales', motion:'Reps walk target high streets (100 Ft Rd Indiranagar, 80 Ft Rd Koramangala, 5th Block) &amp; run a live free Visibility Score on a tablet — sign on the spot, hand to onboarding.', why:'Owners are on-premise, trust face-to-face &amp; decide fast (single-owner). Builds street-level density.', cac:'₹12–16k', share:34, kpi:'Audits/rep/day · sign-ups/rep/mo', c:C.amber},
+  {n:'Free Visibility Score (PLG)', motion:'Self-serve web audit: type a business name → instant Maps rank, review gap, listing &amp; competitor scorecard → shareable PDF → upgrade to fix it.', why:'Self-qualifying, viral, zero-friction; shows the gap in seconds at ~₹0 marginal cost.', cac:'₹3–5k', share:24, kpi:'Audits started · audit→paid %', c:C.acc},
+  {n:'Association &amp; chamber partnerships', motion:'Co-branded member offers &amp; onboarding camps with FKCCI (135 trade assocs · 2.5L indirect members), KSHA (2,700 hoteliers), NRAI, BRAI (realtors), Salon Assoc. of India, IDA-Karnataka.', why:'Instant trust + warm access to thousands of owners by category; one MoU = a member list.', cac:'₹4–7k', share:14, kpi:'MoUs signed · members onboarded', c:C.blue},
+  {n:'Ecosystem / SI partners', motion:'Bundle with POS &amp; billing (Petpooja, Gofrugal, DotPe), payments (Razorpay, Pine Labs) &amp; local CAs/accountants who already sit in the owner’s workflow.', why:'They own the SMB relationship &amp; data; we add the growth layer; rev-share aligns incentives.', cac:'₹5–8k', share:8, kpi:'Partner-sourced sign-ups', c:C.pink},
+  {n:'Referral &amp; density engine', motion:'Every live customer gets a referral link + in-product nudge; “win the street” lighthouse wins become visible local proof.', why:'Neighbour-to-neighbour trust is the strongest local signal — and the lowest CAC.', cac:'₹1.5–2.5k', share:12, kpi:'Referral rate · k-factor', c:C.acc},
+  {n:'Inside sales (vernacular tele)', motion:'Kannada/Hindi/English reps work free-audit &amp; partner leads, book demos, close Spark/Growth, hand to CS.', why:'High throughput on already-qualified leads; converts the PLG &amp; partner top-of-funnel.', cac:'₹8–10k', share:8, kpi:'Lead→demo→paid %', c:C.violet},
+];
+D.acqChannelShare=[
+  {n:'Field sales', v:34, c:C.amber},
+  {n:'Free Visibility Score (PLG)', v:24, c:C.acc},
+  {n:'Associations', v:14, c:C.blue},
+  {n:'Referrals', v:12, c:C.acc},
+  {n:'Inside sales', v:8, c:C.violet},
+  {n:'Ecosystem partners', v:8, c:C.pink},
+];
+// real partnership targets (named, sourced)
+D.partners=[
+  {n:'FKCCI', t:'Apex Karnataka chamber — 3,000 direct + 2.5L indirect members across 135 trade associations &amp; 26 district chambers.', s:'fkcci.org', k:'fkcci'},
+  {n:'KSHA', t:'Karnataka State Hotel Association — 2,700+ hotels, restaurants &amp; bakeries.', s:'ksha.co.in', k:'ksha'},
+  {n:'NRAI', t:'National Restaurant Association of India — 5L+ restaurants, 24 chapters.', s:'nrai.org', k:'nrai'},
+  {n:'BRAI', t:'Bangalore Realtors Association — broker network for the real-estate beachhead.', s:'industry body', k:null},
+  {n:'Salon Assoc. of India', t:'National body for salons &amp; spas — direct path to the beauty segment.', s:'industry body', k:null},
+  {n:'IDA Karnataka', t:'Indian Dental Association state branch — gateway to clinics.', s:'industry body', k:null},
+];
+// locality conquest runbook — 90-day, one micro-market × one category
+D.runbook=[
+  {ph:'0 · Map', wk:'Week 0', play:'Pull every target business in the cluster from Maps/Justdial/public data; score on ICP; build the ranked hit-list &amp; competitor map.', exit:'~400 ICP targets/category listed', c:C.mut},
+  {ph:'1 · Lighthouse', wk:'Wk 1–2', play:'Sign 2–3 marquee local names (free/discounted) as references; capture before/after visibility proof.', exit:'2–3 lighthouse accounts live', c:C.violet},
+  {ph:'2 · Field blitz', wk:'Wk 2–6', play:'Reps walk the high street daily; live Visibility Score demos; close Spark/Growth; book onboarding.', exit:'80–120 sign-ups in the cluster', c:C.amber},
+  {ph:'3 · Activate', wk:'Wk 2–8', play:'Fix GBP, switch on review engine &amp; WhatsApp, send first weekly visibility report — value in &lt;15 min.', exit:'70%+ activated, first ROI visible', c:C.blue},
+  {ph:'4 · Prove &amp; refer', wk:'Wk 6–10', play:'Show rank/leads lift; trigger referral nudges; lighthouse wins become local social proof.', exit:'Referral rate &gt;0.4; CAC falling', c:C.acc},
+  {ph:'5 · Saturate &amp; expand', wk:'Wk 10–12', play:'Drive category penetration to 15–20%; replicate to the adjacent category &amp; next locality.', exit:'Locality cohort contribution-positive', c:C.acc},
+];
+// field "pod" economics — the unit of scaling
+D.pod=[
+  {n:'5 people', t:'1 locality pod = 3 field reps + 1 inside-sales + 1 onboarding/CS (shared growth mgr)'},
+  {n:'~55/mo', t:'new paying SMBs per pod at steady state'},
+  {n:'₹2.8L/mo', t:'fully-loaded pod cost (BLR salaries + travel + tools)'},
+  {n:'~₹5k', t:'steady-state CAC/customer via a pod (₹9–12k blended incl. ramp)'},
+  {n:'~₹2.4cr', t:'ARR a single pod builds within 12 months'},
+  {n:'<4 mo', t:'for a pod cohort to turn contribution-positive'},
+];
+// Year-1 Bengaluru acquisition funnel (real targets)
+D.gtmFunnel=[
+  {n:'ICP target businesses · beachhead localities (listed)', v:'~45,000', s:'Tier-1/2 across 3 micro-markets', w:100, c:C.acc},
+  {n:'Visibility Score audits delivered (Y1)', v:'18,000', s:'field + PLG + partner-sourced', w:55, c:C.blue},
+  {n:'Activated — claimed / fixed listing', v:'7,200', s:'~40% of audits · value in minutes', w:34, c:C.violet},
+  {n:'Converted to paid', v:'1,200', s:'~17% of activated → Spark/Growth', w:16, c:C.amber},
+  {n:'Retained &amp; expanding @ EoY', v:'1,050', s:'88% logo retention · NRR &gt;120%', w:12, c:C.acc},
+];
+// execution KPIs (leading indicators)
+D.gtmLead=[
+  {n:'10–14', t:'quality Visibility Score audits per field rep per day'},
+  {n:'18%', t:'audit → paid conversion at steady state'},
+  {n:'<15 min', t:'time-to-first-value after sign-up'},
+  {n:'15–20%', t:'target ICP penetration per locality cluster'},
+  {n:'>0.4', t:'referrals generated per active customer'},
+  {n:'<10 mo', t:'CAC payback at ₹40k blended ARPA'},
+];
+// the habit loop (Hook model)
+D.hook=[
+  {n:'Trigger', t:'Real-time WhatsApp & push alerts for every new lead, call & review pull the owner back into the app daily.'},
+  {n:'Action', t:'One tap to reply to a review, answer a lead or post an offer — built for a busy owner on a phone.'},
+  {n:'Reward', t:'They watch ranking climb and calls/bookings rise — visible, attributable ROI every single week.'},
+  {n:'Investment', t:'Each review, photo, reply & campaign deepens their data and results — and quietly raises switching cost.'},
+];
+// engagement / activation targets
+D.engageMetrics=[
+  {n:'<15 min', t:'time-to-first-value — audit + first listing fix'},
+  {n:'70%', t:'target weekly-active owners (alerts pull them back)'},
+  {n:'5+/wk', t:'logins driven by lead & review notifications'},
+  {n:'90%', t:'opted into WhatsApp notifications at onboarding'},
+  {n:'25/mo', t:'review requests auto-sent per customer'},
+  {n:'Weekly', t:'auto Visibility Report + monthly ROI summary'},
+];
+// retention rises with pillars adopted (model)
+D.retentionByPillar=[
+  {n:'1 pillar adopted', v:78, c:C.amber},
+  {n:'2 pillars', v:86, c:C.blue},
+  {n:'3 pillars', v:92, c:C.acc},
+  {n:'4+ pillars (full suite)', v:96, c:C.acc},
+];
+// net revenue retention within a cohort (index)
+D.nrr=[{yr:'Y0',v:100},{yr:'Y1',v:112},{yr:'Y2',v:124},{yr:'Y3',v:131},{yr:'Y4',v:135}];
+// products adopted per customer over tenure
+D.ppc=[{yr:'Y0',v:1.4},{yr:'Y1',v:1.9},{yr:'Y2',v:2.4},{yr:'Y3',v:2.8}];
+// stickiness / switching costs
+D.sticky=[
+  {n:'Ranking equity', t:'Maps & "near me" position is built over months on Vizup — leaving resets it to zero.'},
+  {n:'Review history', t:'Years of accumulated 5★ reviews & reply history live in the platform.'},
+  {n:'Customer data & CRM', t:'Leads, bookings, chat history & contacts compound into an owned asset.'},
+  {n:'Workflow lock-in', t:'Daily inbox, booking & campaign workflow becomes how the business runs.'},
+  {n:'Multi-pillar bundle', t:'Each added pillar makes the suite more valuable and harder to unbundle.'},
+  {n:'Local benchmarks', t:'Competitor & locality intelligence is unique to Vizup’s density data.'},
+];
+
+/* =================================================================
+   MONETIZATION data
+   ================================================================= */
+// pricing tiers
+D.pricing=[
+  {n:'Spark', p:'₹1,499', per:'/mo', tag:'Get found', feats:['Google Profile optimization','Listings sync (Maps, Justdial+)','Review monitoring','Visibility Score & alerts'], hot:false},
+  {n:'Growth', p:'₹3,999', per:'/mo', tag:'Found + chosen', feats:['Everything in Spark','AI review replies & requests','Local SEO & rank tracking','WhatsApp web-chat & lead CRM','Monthly insights report'], hot:true},
+  {n:'Scale', p:'₹7,999', per:'/mo', tag:'Multi-location growth', feats:['Everything in Growth','Multi-location dashboard','Competitor intelligence','Ads & campaign management','Booking & payments','Dedicated growth manager'], hot:false},
+  {n:'Done-for-you', p:'Custom', per:'', tag:'Fully managed', feats:['Dedicated growth manager','Content & creative production','Performance ad budgets','Marketplace lead generation','Quarterly business reviews'], hot:false},
+];
+// three revenue engines
+D.engines=[
+  {n:'SaaS subscriptions', t:'Recurring monthly plans (Spark → Scale). The predictable, high-margin core — ~58% of revenue at scale.', s:'76% gross margin · 60%+ of ARR', c:C.acc},
+  {n:'Done-for-you services', t:'Managed content, creative, ads & growth retainers on top of SaaS. Lifts ARPA and deepens the relationship.', s:'~45% margin · partner-fulfilled', c:C.blue},
+  {n:'Ads & lead marketplace', t:'Take rate on managed ad spend + a pay-per-qualified-lead marketplace. Scales with results, not seats.', s:'8–15% take rate · usage-based', c:C.amber},
+];
+// ARPA bridge components (blended ₹/yr at maturity)
+D.arpaBridge=[
+  {n:'SaaS base', v:30000, c:C.acc},
+  {n:'+ Services', v:8000, c:C.blue},
+  {n:'+ Ads / marketplace', v:6000, c:C.amber},
+];
+// 5-yr revenue build by stream (₹ cr) — mix evolves toward services & ads
+D.revBuild=[
+  {yr:'Y1', saas:2.7, svc:0.6, ads:0.1},
+  {yr:'Y2', saas:10.5, svc:3.3, ads:1.2},
+  {yr:'Y3', saas:26.9, svc:10.5, ads:4.6},
+  {yr:'Y4', saas:61.8, svc:27.8, ads:13.4},
+  {yr:'Y5', saas:121.0, svc:58.3, ads:36.7},
+];
+// take-rate / usage economics
+D.takeRates=[
+  {n:'8–15%', t:'take rate on ad spend we manage on the owner’s behalf'},
+  {n:'₹250–500', t:'per qualified lead via the lead marketplace'},
+  {n:'1–2%', t:'on bookings & payments (future GMV layer)'},
+  {n:'60%+', t:'of revenue is recurring SaaS — predictable & sticky'},
+];
+// margins & path to profitability
+D.marginPath=[
+  {n:'76%', t:'SaaS gross margin — software-led core'},
+  {n:'~45%', t:'services margin (partner-fulfilled delivery)'},
+  {n:'70%+', t:'blended gross margin at scale'},
+  {n:'<6 mo', t:'contribution-positive per locality cohort'},
+  {n:'~₹70cr', t:'ARR at which we turn EBITDA-positive (Y4)'},
+  {n:'<10 mo', t:'CAC payback at ₹9k blended CAC, ₹40k ARPA'},
+];
+// ARPA benchmark vs peers (annual ₹ '000, US peers converted ~₹83/$)
+D.arpaBench=[
+  {n:'Justdial (India)', v:18.6, c:C.mut},
+  {n:'Vizup (target)', v:40, c:C.acc},
+  {n:'Birdeye (US, ~$1,835)', v:153, c:C.blue},
+  {n:'Podium (US, ~$2,440)', v:203, c:C.violet},
+  {n:'Thryv (US, ~$324/mo)', v:324, c:C.pink},
+];
+// unit economics summary
+D.unitEcon=[
+  {n:'₹40k', t:'blended ARPA at maturity (₹28k → ₹48k over Y1–Y5)'},
+  {n:'₹9k', t:'target blended CAC as PLG mix rises (₹12k today)'},
+  {n:'₹1.4L+', t:'estimated LTV at 88% logo retention + expansion'},
+  {n:'15×+', t:'LTV : CAC at scale'},
+];
+
+/* =================================================================
+   COMPETITION data (50% global · 50% Bangalore)
+   ================================================================= */
+// global category archetypes
+D.archetypes=[
+  {n:'All-in-one reputation & messaging', t:'Podium · Birdeye · Thryv · SOCi — reviews + messaging + listings + payments for SMBs & multi-location brands.', s:'$147M–$461M rev · the winning model', c:C.acc},
+  {n:'Listings / digital presence', t:'Yext · Uberall — sync business data across the web. Commoditising as Google & AI absorb the layer.', s:'Yext +4% · category maturing', c:C.amber},
+  {n:'Vertical booking + payments', t:'Fresha · Booksy · Vagaro (beauty) · Weave (healthcare) — own the transaction inside one niche.', s:'Fresha $1B unicorn · $15B GMV', c:C.blue},
+  {n:'Local directory (legacy)', t:'Justdial · Yellow Pages — pay-to-rank listings. Plateauing as discovery shifts to Maps & AI.', s:'Justdial ~0.6% QoQ rev growth', c:C.violet},
+];
+// do global players serve India SMBs? (pricing reality)
+D.globalIndia=[
+  {n:'Podium (US)', price:'≈ ₹33,000/mo per location', india:'No India SMB ops', miss:'Quote-only · 12-mo contract · SMS/Stripe-native', url:'proreview'},
+  {n:'Birdeye (US)', price:'≈ ₹24,700/mo per location', india:'No India SMB ops', miss:'Per-location pricing · enterprise sales · English-only', url:'maplift'},
+  {n:'Thryv (US)', price:'≈ $324/mo ARPU', india:'US · Canada · Australia only', miss:'Built on US Yellow-Pages base · no India GTM', url:'thryv'},
+  {n:'Vizup (India)', price:'₹1,499–7,999/mo', india:'India-native · Bengaluru-first', miss:'UPI · WhatsApp · Kannada/Hindi · ₹ pricing · feet-on-street', url:null, us:true},
+];
+// India competitor landscape — whose wallet share we take
+D.indiaComp=[
+  {n:'Justdial', cat:'Directory', take:'Paid listings & leads · ₹1,142cr FY25', weak:'Pay-to-rank, junk leads, plateauing, no SaaS', win:'Owned profile + real ranking + CRM, not rented leads', url:'jdAR'},
+  {n:'Google Business Profile', cat:'DIY platform', take:'Free listing (₹0 to anyone)', weak:'DIY, no SEO/review/marketing automation', win:'We manage & optimise GBP + everything around it', url:null},
+  {n:'Meta / Instagram', cat:'Social ads', take:'Ad spend (often via agency)', weak:'Vanity reach, weak local intent, no booking', win:'Convert intent → leads, bookings & walk-ins', url:null},
+  {n:'Local digital agencies', cat:'Services', take:'₹10k–50k/mo retainers', weak:'Expensive, opaque, no product or data', win:'Product + done-with-you at SMB price, transparent ROI', url:null},
+  {n:'Vertical portals', cat:'Marketplaces', take:'Leads/commission · NoBroker ₹888cr · Practo ₹234cr', weak:'Rent you the customer; one vertical only; costly leads', win:'Own profile + first-party leads across every category', url:'nobrokerT'},
+  {n:'Sulekha / IndiaMART', cat:'Lead packs', take:'Shared lead packs · Sulekha ₹162cr', weak:'Low-intent shared leads; no growth tooling', win:'High-intent local discovery + full conversion stack', url:null},
+];
+// proof the local wallet is huge (funded Indian local players)
+D.indiaMoney=[
+  {n:'₹1,144cr', t:'Urban Company FY25 revenue — $3B IPO on home services', s:'Entrackr FY25', k:'ucRev'},
+  {n:'₹888cr', t:'NoBroker FY24 revenue · ₹7,850cr valuation (proptech)', s:'Tracxn 2026', k:'nobrokerT'},
+  {n:'₹1,142cr', t:'Justdial FY25 operating revenue (local directory)', s:'Justdial AR FY25', k:'jdAR'},
+  {n:'₹234cr', t:'Practo FY25 — first EBITDA-profitable year (health)', s:'Entrackr FY25', k:null},
+];
+// positioning quadrant — breadth × India-native/done-with-you
+D.posMap=[
+  {n:'Justdial', x:55, y:24, c:C.violet},
+  {n:'Google GBP (DIY)', x:62, y:12, c:C.mut},
+  {n:'Meta / IG', x:34, y:16, c:C.mut},
+  {n:'Podium / Birdeye (US)', x:80, y:42, c:C.blue},
+  {n:'Local agencies', x:38, y:62, c:C.amber},
+  {n:'Vertical portals', x:26, y:54, c:C.pink},
+  {n:'Vizup', x:86, y:86, c:C.acc, big:true},
+];
+
+/* =================================================================
+   BANGALORE MOAT & WEDGE data
+   ================================================================= */
+// why Bengaluru first
+D.whyBlr=[
+  {n:'3.0L+', t:'target high-touch, non-delivery businesses in the metro'},
+  {n:'#1', t:'India’s startup & digital-native city — fastest tech adoption'},
+  {n:'₹1,200cr', t:'annual addressable local-marketing spend (SOM)'},
+  {n:'57–69%', t:'of local businesses still have no website — greenfield'},
+];
+// why no global SaaS can win here
+D.noSaas=[
+  {n:'Price floor', t:'Podium ≈₹33k/mo, Birdeye ≈₹24.7k/mo — per location, 12-mo contracts. Their cost base cannot profitably serve a ₹1,499/mo Indian SMB.', s:'proReviewCards / MapLift', k:'maplift'},
+  {n:'Payments rail', t:'They are built on Stripe & cards. India runs on UPI, Razorpay, GPay & PhonePe — a different rail they do not support.', s:null, k:null},
+  {n:'WhatsApp-first', t:'India’s SMB-to-customer channel is WhatsApp, not SMS/email. Global stacks are SMS/email-native.', s:null, k:null},
+  {n:'Language', t:'Reviews, replies & chat happen in Kannada/Hindi/English code-mix. Global tools are English-only.', s:null, k:null},
+  {n:'GTM motion', t:'Indian SMBs are won with feet-on-street, vernacular tele-sales, local references & UPI collection — not a US inside-sales demo.', s:null, k:null},
+  {n:'Discovery stack', t:'India discovery = Google + Justdial + WhatsApp + IndiaMART + vernacular. US tools optimise Google + Yelp + SMS.', s:null, k:null},
+];
+// why no horizontal LLM (ChatGPT / Claude / Cursor) can win
+D.noLLM=[
+  {n:'An LLM is a feature, not the system', t:'ChatGPT or Claude can draft a review reply or a post — but they don’t own the profile, listings, reviews, inbox, bookings or ad accounts. Vizup is the system that acts; the model is one component inside it.'},
+  {n:'No write-access to the local graph', t:'Ranking on Maps needs authenticated write-access to GBP, Justdial, WhatsApp Business & booking APIs. A chatbot has none; Vizup’s integration layer does.'},
+  {n:'No distribution to SMBs', t:'A salon owner in Jayanagar won’t prompt-engineer their visibility. Winning them needs feet-on-street, vernacular onboarding & local trust — a GTM moat, not a model.'},
+  {n:'Cursor/coding tools are orthogonal', t:'Horizontal dev tools target engineers, not local owners. There is no path from an “AI IDE” to running a clinic’s reputation & lead flow.'},
+  {n:'Data network effects', t:'Vizup’s locality-level visibility, competitor & review benchmarks are proprietary and compound with density — first-party data a general model can’t see or own.'},
+  {n:'AI search is a tailwind', t:'GEO rewards clean GBP, structured data & fresh reviews — exactly what Vizup produces. Only ~7.9% of local queries even trigger an AI Overview.', s:'Pillitteri / ZipTie', k:'ziptie'},
+];
+// AI-search facts (turning the threat into a wedge)
+D.aiSearch=[
+  {n:'7.9%', t:'of local searches trigger an AI Overview — local stays click & action driven', s:'Pillitteri 2026', k:'aimode'},
+  {n:'#1', t:'Google Business Profile is the top asset for citation in AI local answers (Gemini)', s:'ZipTie 2026', k:'ziptie'},
+  {n:'2.4×', t:'AI-visibility lift from clean entity data + schema + directory consistency', s:'ZipTie 2026', k:'ziptie'},
+  {n:'80%', t:'of sources AI cites are NOT in Google’s top-100 organic — presence beats legacy SEO', s:'ZipTie 2026', k:'ziptie'},
+];
+// the layered technical moat (top = outcome, bottom = data)
+D.moatStack=[
+  {n:'5 · Outcomes & flywheel', t:'Rankings, leads, bookings & reviews compound — the longer on Vizup, the bigger the lead.', c:C.acc},
+  {n:'4 · Distribution & density', t:'Feet-on-street + references win localities cheaply — density no remote player can copy.', c:C.blue},
+  {n:'3 · System of record & workflow', t:'Daily inbox, booking, campaigns & CRM — how the business actually runs.', c:C.violet},
+  {n:'2 · Write-access integrations', t:'Authenticated GBP, Justdial, WhatsApp Business, booking & UPI APIs.', c:C.amber},
+  {n:'1 · Proprietary local data graph', t:'Locality visibility, competitor & review benchmarks — first-party & compounding.', c:C.pink},
+];
+// defensibility matrix (1=yes, .5=partial, 0=no)
+D.moatMatrix=[
+  {cap:'Affordable India ₹ pricing', v:1, saas:0, llm:1, ag:0.5, dir:1},
+  {cap:'Vernacular · WhatsApp · UPI', v:1, saas:0, llm:0.5, ag:0.5, dir:0.5},
+  {cap:'Proprietary local data graph', v:1, saas:0.5, llm:0, ag:0, dir:0.5},
+  {cap:'Feet-on-street distribution', v:1, saas:0, llm:0, ag:1, dir:0.5},
+  {cap:'Write-access integrations (GBP/JD/WA)', v:1, saas:1, llm:0, ag:0.5, dir:0.5},
+  {cap:'Owns the outcome (rank · leads · bookings)', v:1, saas:1, llm:0, ag:0.5, dir:0},
+  {cap:'AI-search / GEO ready', v:1, saas:1, llm:0.5, ag:0, dir:0},
+];
+
+/* =================================================================
+   MARKET VALIDATION — search demand & SERP leaders (Jun 2026)
+   Method: query patterns from Google autocomplete + local-SEO
+   research for Bengaluru ICP categories. Volume bands = India
+   geo-filtered estimates (OneCity/SeekNext guidance: 100–2k/mo for
+   hyperlocal; higher for generic "near me"). SERP leaders =
+   recurring top results in Maps 3-pack & organic layer.
+   ================================================================= */
+D.valSignals=[
+  {n:'46%', t:'of all Google searches carry local intent', s:'Google / BrightLocal', k:'arcenik'},
+  {n:'+900%', t:'growth in "near me" searches (2 yr)', s:'RyseVisibility 2026', k:'ryse'},
+  {n:'44%', t:'of local-search clicks go to the Maps 3-pack', s:'BrightLocal 2024', k:'bizeract2'},
+  {n:'76%', t:'of local mobile searches → visit within 24h', s:'Think with Google', k:'onecity'},
+  {n:'7.9%', t:'of local queries trigger an AI Overview', s:'Pillitteri 2026', k:'aimode'},
+  {n:'0', t:'India-native full-stack local-growth SaaS brands in top SERPs', s:'Vizup analysis Jun 2026', k:null},
+];
+// relative query demand index by ICP category (100 = highest in set)
+D.valCatDemand=[
+  {n:'Restaurants &amp; cafés', v:100, c:C.blue},
+  {n:'Dental &amp; clinics', v:88, c:C.acc},
+  {n:'Salons &amp; beauty', v:82, c:C.violet},
+  {n:'Gyms &amp; fitness', v:71, c:C.pink},
+  {n:'Real estate &amp; interiors', v:65, c:C.amber},
+  {n:'Local marketing / GBP help', v:38, c:C.mut},
+];
+// top queries — buyer-side (customers finding businesses)
+D.valQueriesBuyer=[
+  {q:'salon near me', cat:'Salons', vol:'High', intent:'Transactional', serp:'Maps 3-pack', leader:'Individual salons &amp; chains with 4.5★+ &amp; 80+ reviews (e.g. Naturals, local independents)', gap:'Thin-review independents invisible', k:'onecityKw'},
+  {q:'beauty parlour near me', cat:'Salons', vol:'High', intent:'Transactional', serp:'Maps 3-pack', leader:'Hyperlocal independents + Urban Company at-home layer in organic', gap:'51% have no website — no owned presence', k:'rdParlour'},
+  {q:'spa in indiranagar', cat:'Salons', vol:'Med', intent:'Transactional', serp:'Maps + local pack', leader:'Neighbourhood spas with complete GBP &amp; photos', gap:'Long-tail wins beat city-wide terms', k:'onecityKw'},
+  {q:'dentist near me', cat:'Dental', vol:'High', intent:'Transactional', serp:'Maps 3-pack', leader:'Clove Dental, local clinics with 100+ reviews &amp; active GBP', gap:'Clinics with &lt;20 reviews filtered out by buyers', k:'onecity'},
+  {q:'dental clinic koramangala', cat:'Dental', vol:'Med', intent:'Transactional', serp:'Maps + Practo', leader:'Practo clinic pages + top-rated local GBP listings', gap:'Practo rents the lead; clinic doesn’t own relationship', k:'practo'},
+  {q:'root canal cost bangalore', cat:'Dental', vol:'Med', intent:'Commercial', serp:'Organic + AI Overview', leader:'Practo, Practo blogs, individual clinic sites', gap:'Informational → needs trust signals to convert', k:'practo'},
+  {q:'restaurant near me', cat:'Dining', vol:'Very high', intent:'Transactional', serp:'Maps 3-pack', leader:'High-review restaurants with photos, hours &amp; recent posts', gap:'64% restaurants have no website', k:'rdRest'},
+  {q:'best cafe indiranagar', cat:'Dining', vol:'Med', intent:'Commercial', serp:'Maps + lists', leader:'Top-rated cafés in 3-pack; Zomato lists in organic', gap:'Aggregator takes the click, not the owner', k:'zomato'},
+  {q:'fine dining bangalore', cat:'Dining', vol:'Med', intent:'Commercial', serp:'Organic + Maps', leader:'Zomato, EazyDiner, curated listicles', gap:'Owner brand buried under aggregators', k:'zomato'},
+  {q:'gym near me', cat:'Fitness', vol:'High', intent:'Transactional', serp:'Maps 3-pack', leader:'Cult.fit, Gold\'s Gym, local studios with strong GBP', gap:'57% gyms have no website', k:'rdGymBlr'},
+  {q:'yoga classes hsr layout', cat:'Fitness', vol:'Low–Med', intent:'Transactional', serp:'Maps + Justdial', leader:'Local studios + Justdial directory listings', gap:'Directory leads are shared &amp; low-intent', k:'jdAR'},
+  {q:'property consultant whitefield', cat:'Real estate', vol:'Med', intent:'Transactional', serp:'Organic + Maps', leader:'NoBroker, MagicBricks, Housing.com, 99acres', gap:'Portals own the customer; broker is a commodity', k:'nobroker'},
+  {q:'real estate agent near me', cat:'Real estate', vol:'High', intent:'Transactional', serp:'Maps + portals', leader:'Portal SEO dominates organic; Maps shows local brokers', gap:'Brokers pay portals ₹thousands per junk lead', k:'nobroker'},
+];
+// top queries — supply-side (owners searching for help — Vizup's buyer journey)
+D.valQueriesSupply=[
+  {q:'google business profile optimization bangalore', cat:'Owner intent', vol:'Low–Med', intent:'Commercial', serp:'Organic', leader:'Local SEO agencies (OneCity, Furecs, Riyo) — blog posts &amp; service pages', gap:'No product — just services', k:'onecity'},
+  {q:'how to get more google reviews', cat:'Owner intent', vol:'Med', intent:'Informational', serp:'Organic + AI Overview', leader:'Agency blogs, Google Help, MapLift', gap:'Advice without execution layer', k:'maplift'},
+  {q:'local seo services bangalore', cat:'Owner intent', vol:'Med', intent:'Commercial', serp:'Organic', leader:'Fragmented agency SERP — no dominant India SaaS brand', gap:'The white space Vizup fills', k:'seeknext'},
+  {q:'justdial vs google business profile', cat:'Owner intent', vol:'Low', intent:'Informational', serp:'Organic', leader:'Blog comparisons (Jatin Agarwal, Zentrix, OneCity)', gap:'Owners confused — need unified platform', k:'onecity'},
+  {q:'increase footfall salon bangalore', cat:'Owner intent', vol:'Low', intent:'Commercial', serp:'Organic', leader:'Agency content, Quora, Reddit r/smallbusiness', gap:'No India-native product in results', k:'seeknext'},
+];
+// SERP leader summary by ICP category
+D.serpLeaders=[
+  {cat:'Salons &amp; beauty', maps:'Individual salons/chains with 4.5★+ &amp; complete GBP', organic:'Urban Company (at-home), Justdial listings', portal:'Urban Company, Justdial', winner:'Chains &amp; review-rich independents', vizup:'Help the 856 no-website parlours rank', k:'rdParlour'},
+  {cat:'Dental &amp; clinics', maps:'Clove Dental, review-rich local clinics', organic:'Practo (dominant)', portal:'Practo, Justdial', winner:'Practo + top-reviewed clinics', vizup:'Clinics with &lt;20 reviews need visibility engine', k:'practo'},
+  {cat:'Restaurants &amp; cafés', maps:'High-review restaurants in 3-pack', organic:'Zomato, Swiggy Dineout, listicles', portal:'Zomato, Swiggy', winner:'Aggregators + top-rated dine-in brands', vizup:'2,838 restaurants w/ no website', k:'rdRest'},
+  {cat:'Gyms &amp; fitness', maps:'Cult.fit, Gold\'s, local studios', organic:'Justdial, Cult.fit, ClassPass content', portal:'Urban Company (some categories)', winner:'Branded chains + review-rich locals', vizup:'856 gyms with no owned web presence', k:'rdGymBlr'},
+  {cat:'Real estate', maps:'Local broker GBP listings (weak)', organic:'NoBroker, MagicBricks, 99acres, Housing', portal:'NoBroker, MagicBricks', winner:'Portals — brokers are invisible', vizup:'Brokers need owned brand, not portal leads', k:'nobroker'},
+  {cat:'Local marketing help', maps:'N/A (B2B query)', organic:'Agencies, blogs — fragmented', portal:'None dominant', winner:'No product brand exists', vizup:'First India-native full-stack product', k:'seeknext'},
+];
+// recurring SERP archetypes (who shows up across categories)
+D.serpArchetypes=[
+  {n:'Maps 3-pack', share:44, t:'Individual businesses with strong GBP signals — reviews, photos, posts, NAP consistency. Winner = prominence, not budget.', c:C.acc, k:'bizeract2'},
+  {n:'Vertical aggregators', share:28, t:'Practo (health), Zomato (dining), NoBroker (RE), Urban Company (services) — own organic &amp; take the customer relationship.', c:C.blue, k:'mapliftCit'},
+  {n:'Directories', share:18, t:'Justdial, Sulekha — pay-to-rank listings. Still cited by Google but plateauing as Maps wins consumer discovery.', c:C.amber, k:'jdAR'},
+  {n:'Local SEO agencies', share:10, t:'Fragmented service providers for "how to rank" queries — blogs &amp; retainers, no scalable product.', c:C.violet, k:'onecity'},
+];
+// validation conclusion — what the SERP tells us
+D.valConclusions=[
+  {n:'Demand is massive &amp; local', t:'46% of searches have local intent; "near me" up 900%. Buyers search hyperlocal ("dentist Jayanagar" not "dentist Bangalore").'},
+  {n:'Winners are review-rich, not ad-rich', t:'Maps 3-pack leaders have 80–200+ reviews, complete GBP &amp; fresh photos — not the biggest ad budgets.'},
+  {n:'Aggregators rent visibility', t:'Practo/Zomato/NoBroker dominate organic but take the customer. SMBs need owned presence, not rented leads.'},
+  {n:'Most ICP businesses are invisible', t:'38–64% of listed businesses in our segments have no website. They can’t win SERPs without help.'},
+  {n:'No product brand in supply-side SERP', t:'"Local SEO Bangalore" returns agencies &amp; blogs — zero India-native SaaS. That’s Vizup\'s entry.'},
+  {n:'The gap = Vizup\'s wedge', t:'Directories don\'t grow you. Agencies don\'t productize. Aggregators take your customer. Vizup = owned visibility + reviews + leads in one app.'},
+];
+
+/* =================================================================
+   LEAD GEN NETWORK — metro ad surfaces & orchestration
+   ================================================================= */
+D.leadGroups=[
+  {n:'Search &amp; Maps', count:4, t:'Highest-intent — buyer is actively searching right now.', c:C.acc},
+  {n:'Social &amp; Meta', count:5, t:'Pincode/radius targeting + CTWA — reach neighbours who can visit today.', c:C.blue},
+  {n:'Community &amp; society apps', count:3, t:'MyGate &amp; apartment networks — premium households in your exact locality.', c:C.violet},
+  {n:'Food &amp; Q-commerce', count:5, t:'Swiggy, Zomato, Blinkit, Zepto, Instamart — metro-wide with pincode precision.', c:C.amber},
+  {n:'Vertical marketplaces', count:6, t:'Practo, Urban Company, MagicPin, Justdial — category-native lead inventory.', c:C.pink},
+  {n:'Influencers &amp; UGC', count:4, t:'Local creators + whitelisted ads — trust &amp; neighbourhood flavour.', c:C.acc},
+];
+// full platform playbook
+D.leadPlatforms=[
+  {grp:'Search &amp; Maps', plat:'Google Maps / Local 3-pack', fmt:'Organic + GBP posts; optional LSA', target:'Proximity + relevance + prominence', spend:'₹0–15k/mo', cpl:'₹0–200 (calls)', icp:'All ICP', vizup:'GBP optimisation + rank tracking → foundation for every other channel', k:'bizeract2'},
+  {grp:'Search &amp; Maps', plat:'Google Search (local keywords)', fmt:'Search ads · call extensions · location extensions', target:'"near me" + locality keywords', spend:'₹5–30k/mo', cpl:'₹150–600', icp:'Dental, RE, clinics', vizup:'Keyword set per locality; landing → WhatsApp/call', k:'onecity'},
+  {grp:'Search &amp; Maps', plat:'Google Performance Max (local)', fmt:'Auto inventory across Search, Maps, Display, YouTube', target:'Geo-fenced to service area', spend:'₹10–40k/mo', cpl:'₹200–800', icp:'Multi-location, retail', vizup:'Feed creative + location assets from one dashboard', k:'onecity'},
+  {grp:'Search &amp; Maps', plat:'Justdial sponsored', fmt:'Paid listing · lead packs · banner', target:'Category + city', spend:'₹1.5–5k/mo', cpl:'₹300–1,500 (often junk)', icp:'Legacy channel — migrate off', vizup:'Replace with owned GBP + Vizup lead CRM', k:'jdAR'},
+  {grp:'Social &amp; Meta', plat:'Meta — Facebook &amp; Instagram', fmt:'Feed · Reels · Stories · carousel', target:'1–5 km radius · pincode · interest layers', spend:'₹500–2k/day', cpl:'₹80–400', icp:'Salons, cafés, retail, gyms', vizup:'Creative + radius/pincode setup + lead inbox', k:'fluxira'},
+  {grp:'Social &amp; Meta', plat:'Click-to-WhatsApp (CTWA)', fmt:'Ad → opens WhatsApp chat (no landing page)', target:'2–5 km radius around store', spend:'₹15–30k/mo', cpl:'₹80–250', icp:'All high-touch ICP', vizup:'Best-performing format — lands in unified inbox', k:'metaCTWA'},
+  {grp:'Social &amp; Meta', plat:'Meta pincode targeting', fmt:'Pin-level (560038 Indiranagar, 560102 HSR, etc.)', target:'Specific neighbourhood pincodes', spend:'₹500–1.5k/day', cpl:'₹100–350', icp:'Hyperlocal retail &amp; services', vizup:'Map ICP locality → pincode set automatically', k:'fluxira'},
+  {grp:'Social &amp; Meta', plat:'Instagram Reels ads', fmt:'Short video · UGC-style · offer-led', target:'Age + locality + interest (beauty, food, fitness)', spend:'₹500–2k/day', cpl:'₹120–450', icp:'Salons, restaurants, gyms', vizup:'Template library + influencer creative reuse', k:'fluxira'},
+  {grp:'Social &amp; Meta', plat:'Click-to-call / directions', fmt:'Call now · Get directions ads', target:'Radius around premises', spend:'₹300–1k/day', cpl:'₹50–200 per call', icp:'Clinics, showrooms, RE', vizup:'Track calls → attribute to campaign in ROI dashboard', k:'onecity'},
+  {grp:'Community', plat:'MyGate Ad Platform', fmt:'In-app banners · push · approval cards · society kiosks · lift posters', target:'Society · pincode · city (27k societies · 5M+ homes)', spend:'₹50k+ (brand); marketplace listing lower', cpl:'₹200–800 (premium HH)', icp:'Salons, clinics, tuition, RE, home services', vizup:'Society-level targeting for affluent localities — unique BLR inventory', k:'mygate'},
+  {grp:'Community', plat:'MyGate Marketplace', fmt:'Organic service listing (not paid ad)', target:'Nearby societies discover services', spend:'Listing (contact sales)', cpl:'Organic', icp:'Home services, tutors, beauty', vizup:'List + sync NAP; upsell to paid society campaigns', k:'mygateH'},
+  {grp:'Community', plat:'NoBrokerHood / apartment groups', fmt:'Society notices · community boards · WhatsApp groups', target:'Specific apartment complexes', spend:'₹5–25k/mo (varies)', cpl:'₹150–500', icp:'Home services, tuition, beauty at-home', vizup:'Hyperlocal field + digital combo playbook', k:'nobroker'},
+  {grp:'Food &amp; Q-comm', plat:'Zomato — dining &amp; brand ads', fmt:'In-app visibility · city/pincode · meal-time · cohort targeting', target:'City · pincode · order history · gender · time-of-day', spend:'₹10–50k/mo', cpl:'₹100–400 (order/dine)', icp:'Restaurants &amp; cafés (dine-in)', vizup:'Run + track alongside GBP; don\'t rent the customer forever', k:'zomatoAds'},
+  {grp:'Food &amp; Q-comm', plat:'Zomato SocialAds → Meta', fmt:'Zomato data-powered FB/IG ads → Zomato listing', target:'Zomato customer cohorts · hyperlocal delivery zones', spend:'₹15–40k/mo', cpl:'₹150–500', icp:'Restaurants (delivery + dine-in)', vizup:'Leverage Zomato audience data via managed campaigns', k:'zomatoSoc'},
+  {grp:'Food &amp; Q-comm', plat:'Swiggy / Instamart ads', fmt:'In-app sponsored · Instamart pincode-level CPC', target:'Pincode / dark-store zones (124 cities)', spend:'₹25k+ ad wallet', cpl:'Varies by SKU/zone', icp:'F&amp;B adjacent retail, cloud-adjacent brands', vizup:'Pincode bid management for retail near dark stores', k:'ladya'},
+  {grp:'Food &amp; Q-comm', plat:'Blinkit sponsored', fmt:'Product Booster · search · category slots', target:'City &amp; zone (dark-store linked)', spend:'₹25k+ credits typical', cpl:'₹200–600 (CPM/CPC)', icp:'Retail, F&amp;B products, impulse categories', vizup:'Zone-level spend control for showroom/retail tie-ins', k:'ladya'},
+  {grp:'Food &amp; Q-comm', plat:'Zepto ads', fmt:'Dark-store level · Swap &amp; Save formats', target:'Zone / dark-store (most precise geo in Q-comm)', spend:'Bundled with listing', cpl:'₹180–550', icp:'Urban lifestyle retail · 22–35 demo', vizup:'Inventory-linked bid pausing when stock/OOS', k:'ladya'},
+  {grp:'Vertical', plat:'Practo Reach', fmt:'Sponsored banner on specialty + zone search', target:'Specialty × locality zone', spend:'Subscription (zone-based)', cpl:'₹300–1,200', icp:'Dental, clinics, physio', vizup:'Complement with owned GBP — don\'t depend on Practo alone', k:'practoR'},
+  {grp:'Vertical', plat:'Urban Company', fmt:'Pro listing + sponsored visibility', target:'Service category × city zone', spend:'Commission + boost', cpl:'₹400–1,500', icp:'Salons, beauty, home services', vizup:'Parallel owned-channel build; UC for overflow demand', k:'urbanCo'},
+  {grp:'Vertical', plat:'MagicPin', fmt:'Discovery + offers + OOH-to-digital', target:'Locality · category · offer-led', spend:'₹5–20k/mo', cpl:'₹100–350', icp:'Restaurants, retail, salons', vizup:'Offer campaigns synced with Vizup promo engine', k:'magicpin'},
+  {grp:'Vertical', plat:'NoBroker / MagicBricks', fmt:'Featured broker · banner · lead packs', target:'Locality · property type', spend:'₹10–50k/mo', cpl:'₹500–5,000 (high AOV)', icp:'Real estate brokers', vizup:'Owned brand + local SEO vs portal dependency', k:'nobroker'},
+  {grp:'Vertical', plat:'IndiaMART / Sulekha', fmt:'Lead packs · category listing', target:'City · category', spend:'₹3–15k/mo', cpl:'₹200–800 (shared leads)', icp:'B2B retail, home services, coaching', vizup:'Replace shared leads with first-party inbox over time', k:'mapliftCit'},
+  {grp:'Vertical', plat:'BookMyShow / District', fmt:'Event &amp; experience discovery ads', target:'City · interest cohort', spend:'₹10–30k/campaign', cpl:'Ticket/visit dependent', icp:'Events, fitness studios, F&amp;B experiences', vizup:'Campaign bursts for openings &amp; locality launches', k:'zomato'},
+  {grp:'Influencer', plat:'Micro-influencers (5k–100k)', fmt:'Reels · Stories · store visit · unboxing', target:'Neighbourhood creators · niche (food, beauty, fitness)', spend:'₹5–50k/post', cpl:'₹150–600 (tracked via code/link)', icp:'Salons, cafés, retail, gyms', vizup:'Creator brief + tracking + whitelisted ad reuse', k:'fluxira'},
+  {grp:'Influencer', plat:'Whitelisted / creator ads', fmt:'Run influencer content as paid ads from their handle', target:'Creator audience + lookalike · locality', spend:'₹10–30k/mo', cpl:'30–50% lower than cold ads', icp:'All visual ICP categories', vizup:'Boost top-performing UGC — highest ROAS format', k:'metaCTWA'},
+  {grp:'Influencer', plat:'Local YouTube / vloggers', fmt:'Area tour · "best of [locality]" · review', target:'Bangalore neighbourhood channels', spend:'₹10–80k/video', cpl:'Brand awareness + footfall', icp:'Restaurants, retail, RE projects', vizup:'Long-tail SEO + social proof asset library', k:'seeknext'},
+  {grp:'Influencer', plat:'WhatsApp / Telegram locality groups', fmt:'Sponsored posts in society &amp; area groups', target:'Apartment · RWAs · alumni · mom groups', spend:'₹2–10k/post', cpl:'₹50–300', icp:'Tuition, beauty, home services, clinics', vizup:'Track via unique links; combine with MyGate for scale', k:'mygateH'},
+];
+// channel mix recommendation by ICP persona
+D.leadByPersona=[
+  {p:'Priya — Salon (Indiranagar)', primary:'Meta CTWA + Reels (2 km radius)', secondary:'MyGate societies · MagicPin offers · micro-influencer Reels', avoid:'Blinkit/Zepto (wrong intent)', spend:'₹25–40k/mo total', k:'rdParlour'},
+  {p:'Dr. Arjun — Dental (Koramangala)', primary:'Google Maps/LSA + Practo Reach (zone)', secondary:'Meta CTWA · MyGate (premium societies) · click-to-call', avoid:'Zomato/Swiggy food ads', spend:'₹30–60k/mo total', k:'rdDentalBlr'},
+  {p:'Rohan — Real estate (Whitefield)', primary:'Meta lead ads + NoBroker featured · Google local search', secondary:'MyGate · local YouTube area tours · WhatsApp groups', avoid:'Q-commerce platforms', spend:'₹40–80k/mo total', k:'nobroker'},
+  {p:'Anita — Showroom (Jayanagar)', primary:'Meta pincode + Google PMax local · click-to-directions', secondary:'Influencer store visit · IndiaMART · Blinkit zone (if FMCG adj.)', avoid:'Practo/Urban Company', spend:'₹25–50k/mo total', k:'rdRest'},
+];
+// CPL benchmarks by channel type (relative + absolute band)
+D.leadCPL=[
+  {n:'Google Maps / organic', v:40, band:'₹0–200', c:C.acc},
+  {n:'Meta CTWA', v:55, band:'₹80–250', c:C.blue},
+  {n:'Meta Reels / radius', v:65, band:'₹100–400', c:C.blue},
+  {n:'MyGate (society)', v:72, band:'₹200–800', c:C.violet},
+  {n:'Micro-influencer', v:68, band:'₹150–600', c:C.pink},
+  {n:'Zomato / Swiggy in-app', v:78, band:'₹100–400', c:C.amber},
+  {n:'Practo Reach', v:85, band:'₹300–1,200', c:C.amber},
+  {n:'Justdial / lead packs', v:95, band:'₹300–1,500', c:C.mut},
+];
+// Vizup orchestration — the product layer
+D.leadOrchestrate=[
+  {n:'1 · Audit &amp; map', t:'Scan every channel an ICP business could use in their locality — rank by intent, cost &amp; fit.'},
+  {n:'2 · Pick the stack', t:'Auto-recommend 3–5 channels per persona/locality (e.g. CTWA + MyGate + Maps for a Koramangala salon).'},
+  {n:'3 · Launch from one place', t:'Creative templates, pincode/society targeting, budget caps — owner approves on WhatsApp.'},
+  {n:'4 · Unified lead inbox', t:'Every lead — Meta, Google, Practo, MyGate, influencer link — lands in one CRM thread.'},
+  {n:'5 · Attribute &amp; optimise', t:'Cost per lead by channel, by locality, by creative — kill losers, scale winners weekly.'},
+  {n:'6 · Marketplace take rate', t:'Vizup earns 8–15% on managed ad spend + ₹250–500/qualified lead — the third revenue engine.'},
+];
+// 90-day network launch for one SMB
+D.leadLaunch=[
+  {wk:'Wk 1–2', play:'Fix GBP + list on MyGate marketplace + set Meta CTWA (2 km) with offer creative', metric:'First 20 leads', c:C.acc},
+  {wk:'Wk 3–4', play:'Add pincode Reels ads + 1 micro-influencer store visit (whitelisted after)', metric:'CPL baseline established', c:C.blue},
+  {wk:'Wk 5–8', play:'Layer category-native channel (Practo/Zomato/MagicPin) + MyGate paid if ROI positive', metric:'3+ channels live', c:C.violet},
+  {wk:'Wk 9–12', play:'Scale winning channel 2×; cut losers; launch referral + review engine on converted leads', metric:'CPL ↓ 25% · ROAS tracked', c:C.amber},
+];
+// why a network beats single-channel
+D.leadWhy=[
+  {n:'Metro = many surfaces', t:'A Bengaluru buyer lives on 8–12 apps daily — Maps, Instagram, Swiggy, MyGate, WhatsApp. One channel misses 80% of touchpoints.'},
+  {n:'Intent varies by channel', t:'Google = active search. Meta = discovery. MyGate = trusted neighbour context. Influencer = social proof. Each catches a different moment.'},
+  {n:'SMBs can\'t orchestrate alone', t:'Owners know Instagram exists — not how to run CTWA + MyGate + Practo + track CPL across all of them.'},
+  {n:'Vizup = the network OS', t:'We don\'t just sell ads — we build &amp; run the lead network, prove ROI, and compound with reviews + ranking.'},
+];
+
+const money = n => n>=100000? (n/100000).toFixed(2)+'L' : n>=1000? (n/1000).toFixed(0)+'k' : n;
+const fmtCr = n => '₹'+n.toLocaleString('en-IN')+' cr';
+
+function grouped(data, keys, colors, opts){
+  opts=opts||{}; const W=opts.w||560,H=opts.h||260,pl=44,pr=14,pt=18,pb=34;
+  const max=opts.max||Math.max(...data.flatMap(d=>keys.map(k=>d[k])))*1.12;
+  const iw=W-pl-pr, ih=H-pt-pb, gw=iw/data.length, bw=Math.min(opts.bw||34,(gw*0.62)/keys.length);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let i=0;i<=4;i++){const y=pt+ih-(ih*i/4),val=max*i/4;
+    s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="#262C38" stroke-width="1"/>`;
+    s+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" class="barlbl">${opts.fmtY?opts.fmtY(val):Math.round(val)}</text>`;}
+  data.forEach((d,i)=>{
+    const cx=pl+gw*i+gw/2, total=keys.length*bw+(keys.length-1)*6, x0=cx-total/2;
+    keys.forEach((k,j)=>{
+      const h=ih*(d[k]/max), x=x0+j*(bw+6), y=pt+ih-h;
+      s+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${colors[j]}"/>`;
+      if(opts.valTop)s+=`<text x="${x+bw/2}" y="${y-6}" text-anchor="middle" class="vlbl" font-size="10">${opts.valTop(d[k])}</text>`;
+    });
+    s+=`<text x="${cx}" y="${H-12}" text-anchor="middle" class="axislbl">${d[d.xk||'yr']}</text>`;
+  });
+  return s+'</svg>';
+}
+
+function lineChart(data, key, opts){
+  opts=opts||{}; const W=opts.w||560,H=opts.h||250,pl=44,pr=18,pt=20,pb=32;
+  const vals=data.map(d=>d[key]),max=Math.max(...vals)*1.12,min=0;
+  const iw=W-pl-pr,ih=H-pt-pb;
+  const X=i=>pl+iw*i/(data.length-1), Y=v=>pt+ih-ih*(v-min)/(max-min);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let i=0;i<=4;i++){const y=pt+ih-(ih*i/4),val=max*i/4;
+    s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="#262C38"/>`;
+    s+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" class="barlbl">${opts.fmtY?opts.fmtY(val):val.toFixed(1)}</text>`;}
+  let area=`M ${X(0)} ${Y(min)}`, ln='';
+  data.forEach((d,i)=>{area+=` L ${X(i)} ${Y(d[key])}`; ln+=(i?' L ':'M ')+X(i)+' '+Y(d[key]);});
+  area+=` L ${X(data.length-1)} ${Y(min)} Z`;
+  s+=`<path d="${area}" fill="${opts.color||C.acc}" opacity="0.10"/>`;
+  s+=`<path d="${ln}" fill="none" stroke="${opts.color||C.acc}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  data.forEach((d,i)=>{
+    s+=`<circle cx="${X(i)}" cy="${Y(d[key])}" r="4" fill="${opts.color||C.acc}" stroke="#11141B" stroke-width="2"/>`;
+    if(opts.valTop)s+=`<text x="${X(i)}" y="${Y(d[key])-12}" text-anchor="middle" class="vlbl" font-size="11">${opts.valTop(d[key])}</text>`;
+    s+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" class="axislbl">${d[opts.xk||'yr']}</text>`;
+  });
+  return s+'</svg>';
+}
+
+function hbars(data, opts){
+  opts=opts||{}; const rowH=opts.rowH||34, W=opts.w||560, pad=2;
+  const H=data.length*rowH+pad*2, lw=opts.lw||0;
+  const max=opts.max||Math.max(...data.map(d=>d.v))*1.04, bx=opts.bx||0, bw=W-bx-46;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  data.forEach((d,i)=>{
+    const y=pad+i*rowH, w=bw*(d.v/max);
+    s+=`<rect x="${bx}" y="${y+7}" width="${bw}" height="${rowH-16}" rx="5" fill="#1B2029"/>`;
+    s+=`<rect x="${bx}" y="${y+7}" width="${w}" height="${rowH-16}" rx="5" fill="${d.c||opts.color||C.acc}"/>`;
+    s+=`<text x="${bx+w+8}" y="${y+rowH/2+4}" class="vlbl" font-size="11.5">${opts.fmt?opts.fmt(d.v):d.v}</text>`;
+  });
+  return s+'</svg>';
+}
+
+function donut(data, opts){
+  opts=opts||{}; const sz=opts.sz||190,r=sz/2,ir=r*0.62,cx=r,cy=r;
+  const tot=data.reduce((a,b)=>a+b.v,0); let ang=-Math.PI/2;
+  let s=`<svg viewBox="0 0 ${sz} ${sz}" role="img" style="max-width:${sz}px;margin:0 auto">`;
+  data.forEach(d=>{
+    const a2=ang+2*Math.PI*d.v/tot, large=(a2-ang)>Math.PI?1:0;
+    const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang),x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    const xi1=cx+ir*Math.cos(a2),yi1=cy+ir*Math.sin(a2),xi2=cx+ir*Math.cos(ang),yi2=cy+ir*Math.sin(ang);
+    s+=`<path d="M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${xi1} ${yi1} A ${ir} ${ir} 0 ${large} 0 ${xi2} ${yi2} Z" fill="${d.c}"/>`;
+    ang=a2;
+  });
+  if(opts.center)s+=`<text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="20" font-weight="800" fill="#EAEEF6" font-family="Sora">${opts.center}</text>
+    <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="10" fill="#8B95A8">${opts.sub||''}</text>`;
+  return s+'</svg>';
+}
+
+function funnel(data){
+  const W=560,rowH=78,gap=12,H=data.length*(rowH+gap);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  data.forEach((d,i)=>{
+    const w=W*d.w/100, x=(W-w)/2, y=i*(rowH+gap);
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${rowH}" rx="9" fill="${d.c}" opacity="0.16"/>`;
+    s+=`<rect x="${x}" y="${y}" width="4" height="${rowH}" rx="2" fill="${d.c}"/>`;
+    s+=`<text x="${x+18}" y="${y+26}" font-size="12.5" font-weight="700" fill="#EAEEF6" font-family="Inter">${d.n}</text>`;
+    s+=`<text x="${x+18}" y="${y+48}" font-size="22" font-weight="800" fill="${d.c}" font-family="Sora">${d.v}</text>`;
+    s+=`<text x="${x+18}" y="${y+66}" font-size="11" fill="#8B95A8">${d.s}</text>`;
+  });
+  return s+'</svg>';
+}
+
+function scatter(data, opts){
+  opts=opts||{}; const W=opts.w||620,H=opts.h||360,pl=46,pr=20,pt=20,pb=42;
+  const xmax=opts.xmax||500, ymax=opts.ymax||95;
+  const iw=W-pl-pr, ih=H-pt-pb;
+  const X=v=>pl+iw*v/xmax, Y=v=>pt+ih-ih*v/ymax;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  // grid + y axis
+  for(let i=0;i<=4;i++){const y=pt+ih-(ih*i/4),val=ymax*i/4;
+    s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="#262C38"/>`;
+    s+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" class="barlbl">${Math.round(val)}%</text>`;}
+  for(let i=0;i<=5;i++){const x=pl+iw*i/5,val=xmax*i/5;
+    s+=`<text x="${x}" y="${H-22}" text-anchor="middle" class="barlbl">$${Math.round(val)}M</text>`;}
+  // median quadrant guides
+  if(opts.qx){const x=X(opts.qx);s+=`<line x1="${x}" y1="${pt}" x2="${x}" y2="${pt+ih}" stroke="#323a48" stroke-dasharray="4 4"/>`;}
+  if(opts.qy){const y=Y(opts.qy);s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="#323a48" stroke-dasharray="4 4"/>`;}
+  // axis titles
+  s+=`<text x="${pl+iw/2}" y="${H-4}" text-anchor="middle" class="axislbl">Revenue / ARR (US$M) →</text>`;
+  s+=`<text x="14" y="${pt+ih/2}" text-anchor="middle" class="axislbl" transform="rotate(-90 14 ${pt+ih/2})">YoY growth (%) →</text>`;
+  // points
+  data.forEach(d=>{
+    const cx=X(d.x),cy=Y(d.y),r=d.r||8;
+    s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${d.c}" fill-opacity="0.85" stroke="#0A0C10" stroke-width="1.5"/>`;
+    const dx=d.dx||(r+6), dy=d.dy||4, anch=d.anchor||'start';
+    s+=`<text x="${cx+dx}" y="${cy+dy}" text-anchor="${anch}" font-size="11.5" font-weight="700" fill="#EAEEF6" font-family="Inter">${d.n}</text>`;
+  });
+  return s+'</svg>';
+}
+
+function stackedBars(data, keys, colors, opts){
+  opts=opts||{}; const W=opts.w||560,H=opts.h||280,pl=46,pr=14,pt=20,pb=34;
+  const totals=data.map(d=>keys.reduce((a,k)=>a+(d[k]||0),0));
+  const max=opts.max||Math.max(...totals)*1.14;
+  const iw=W-pl-pr, ih=H-pt-pb, gw=iw/data.length, bw=Math.min(opts.bw||46,gw*0.6);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let i=0;i<=4;i++){const y=pt+ih-(ih*i/4),val=max*i/4;
+    s+=`<line x1="${pl}" y1="${y}" x2="${W-pr}" y2="${y}" stroke="#262C38"/>`;
+    s+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" class="barlbl">${opts.fmtY?opts.fmtY(val):Math.round(val)}</text>`;}
+  data.forEach((d,i)=>{
+    const cx=pl+gw*i+gw/2, x=cx-bw/2; let yacc=pt+ih;
+    keys.forEach((k,j)=>{const h=ih*((d[k]||0)/max); yacc-=h;
+      s+=`<rect x="${x}" y="${yacc}" width="${bw}" height="${h}" rx="${j===keys.length-1?4:0}" fill="${colors[j]}"/>`;});
+    if(opts.totTop)s+=`<text x="${cx}" y="${yacc-6}" text-anchor="middle" class="vlbl" font-size="11" font-weight="800">${opts.totTop(totals[i])}</text>`;
+    s+=`<text x="${cx}" y="${H-12}" text-anchor="middle" class="axislbl">${d[opts.xk||'yr']}</text>`;
+  });
+  return s+'</svg>';
+}
+
+function quadrant(data, opts){
+  opts=opts||{}; const W=opts.w||620,H=opts.h||440,pl=34,pr=18,pt=26,pb=42;
+  const iw=W-pl-pr, ih=H-pt-pb;
+  const X=v=>pl+iw*v/100, Y=v=>pt+ih-ih*v/100;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  s+=`<rect x="${X(50)}" y="${pt}" width="${X(100)-X(50)}" height="${Y(50)-pt}" fill="${C.acc}" opacity="0.07"/>`;
+  s+=`<rect x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="none" stroke="#262C38"/>`;
+  s+=`<line x1="${X(50)}" y1="${pt}" x2="${X(50)}" y2="${pt+ih}" stroke="#323a48" stroke-dasharray="4 4"/>`;
+  s+=`<line x1="${pl}" y1="${Y(50)}" x2="${W-pr}" y2="${Y(50)}" stroke="#323a48" stroke-dasharray="4 4"/>`;
+  if(opts.corner)s+=`<text x="${X(97)}" y="${Y(95)}" text-anchor="end" font-size="10.5" font-weight="800" fill="${C.acc}">${opts.corner}</text>`;
+  s+=`<text x="${pl+iw/2}" y="${H-8}" text-anchor="middle" class="axislbl">${opts.xlab||''}</text>`;
+  s+=`<text x="13" y="${pt+ih/2}" text-anchor="middle" class="axislbl" transform="rotate(-90 13 ${pt+ih/2})">${opts.ylab||''}</text>`;
+  data.forEach(d=>{
+    const cx=X(d.x),cy=Y(d.y),r=d.big?13:8;
+    s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${d.c}" fill-opacity="${d.big?1:0.85}" stroke="#0A0C10" stroke-width="2"/>`;
+    s+=`<text x="${cx}" y="${cy-r-6}" text-anchor="middle" font-size="${d.big?13:11}" font-weight="${d.big?800:600}" fill="#EAEEF6" font-family="Inter">${d.n}</text>`;
+  });
+  return s+'</svg>';
+}
+
+/* =================================================================
+   DASHBOARD RENDER
+   ================================================================= */
+function renderKPIs(){
+  const k=[
+    {lbl:'India Ad Market 2025',val:'₹1.55L cr',sub:'≈ $18.7B total ADEX',chip:'+12% YoY'},
+    {lbl:'Digital Ad Spend',val:'₹93,156 cr',sub:'60% of all ADEX',chip:'+22% YoY'},
+    {lbl:'MSME Digital Spend',val:'₹35,814 cr',sub:'the "invisible majority"',chip:'+21% YoY'},
+    {lbl:'Searches w/ Local Intent',val:'46%',sub:'of all Google searches',chip:'"near me" +900%'},
+    {lbl:'Registered MSMEs',val:'7.86 cr',sub:'Udyam, Feb 2026',chip:'KA ~35L'},
+  ];
+  document.getElementById('kpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+}
+
+function sec(n,title,hint){return `<div class="section-head"><span class="sn">${n}</span><h3>${title}</h3><span class="ln"></span><span class="hint">${hint||''}</span></div>`;}
+function personaCard(p){return `<div class="persona">
+  <div class="ph"><span class="av" style="background:${p.c}">${p.init}</span>
+    <div class="phi"><div class="nm">${p.name}</div><div class="rl">${p.role}</div></div></div>
+  <div class="ptags"><span class="loc">${p.loc}</span><span class="aov">${p.aov}</span></div>
+  <div class="lbl">Core pain</div><p>${p.pain}</p>
+  <div class="lbl">Why they pay</div><p>${p.pay}</p>
+  <div class="lbl">Value Vizup adds</div><p>${p.value}</p>
+  <div class="wtp">${p.wtp}</div></div>`;}
+function scards(arr,cols){return `<div class="scards c${cols||3}">`+arr.map(x=>`<div class="sc"><div class="n">${x.n}</div><div class="t">${x.t}</div>${x.s?`<div class="s">${x.k?link(SRC[x.k],x.s):x.s}</div>`:''}</div>`).join('')+`</div>`;}
+
+function renderDash(){
+  const g=document.getElementById('dashgrid');
+  g.innerHTML=`
+  ${sec(1,'Market size &amp; momentum','How big, how fast — India macro')}
+  <div class="card span7">
+    <h3>India advertising spend — digital overtakes traditional</h3>
+    <div class="cap">₹ crore · expanded ADEX definition · Source: ${link(SRC.pmar,'Pitch Madison Advertising Report 2026')} · ${link(SRC.pmar3,'e4m')}</div>
+    ${grouped(D.adex,['digital','trad'],[C.acc,C.mut],{w:600,h:270,max:130000,bw:30,fmtY:v=>(v/1000).toFixed(0)+'k',valTop:v=>(v/1000).toFixed(0)+'k'})}
+    <div class="legend"><span><i style="background:${C.acc}"></i>Digital ADEX</span><span><i style="background:${C.mut}"></i>Traditional ADEX</span></div>
+  </div>
+  <div class="card span5">
+    <h3>MSME digital ad spend — the wedge</h3>
+    <div class="cap">₹ crore · India · Source: ${link(SRC.pmar2,'PMAR 2026 / Madison World')}</div>
+    ${grouped(D.msme,['v'],[C.blue],{w:420,h:270,max:50000,bw:54,fmtY:v=>(v/1000).toFixed(0)+'k',valTop:v=>(v/1000).toFixed(1)+'k'})}
+    <p style="font-size:12px;color:var(--muted);margin-top:10px">38% of digital ADEX — already <b style="color:var(--text)">larger than all of Print</b>. Growing ~21%/yr.</p>
+  </div>
+
+  <div class="card span5">
+    <h3>India Location-Based Services market</h3>
+    <div class="cap">US$ billion · 19.5% CAGR to 2030 · Source: ${link(SRC.mordor,'Mordor Intelligence (2025)')}</div>
+    ${lineChart(D.lbs,'v',{w:430,h:250,color:C.violet,fmtY:v=>'$'+v.toFixed(1)+'B',valTop:v=>'$'+v.toFixed(1)+'B'})}
+  </div>
+  <div class="card span4">
+    <h3>Growth rates across the opportunity</h3>
+    <div class="cap">CAGR / YoY % · vs ~10% nominal GDP · Sources: ${link(SRC.pmar,'PMAR')}, ${link(SRC.mordor,'Mordor')}</div>
+    ${hbars(D.cagr,{w:380,rowH:40,bx:0,max:26,fmt:v=>v+'%'})}
+    <p style="font-size:12px;color:var(--muted);margin-top:8px">Every digital sub-market is compounding at <b style="color:var(--text)">~2× GDP</b>.</p>
+  </div>
+  <div class="card span3">
+    <h3>The headline</h3>
+    <div class="cap">India local-commerce marketing, 2025</div>
+    ${scards([
+      {n:'₹93,156cr',t:'India digital ad spend (60% of ADEX)'},
+      {n:'₹35,814cr',t:'MSME digital spend — the "invisible majority"'},
+      {n:'7.86 cr',t:'registered MSMEs · Karnataka ~35 lakh',k:'ibef',s:'Udyam / IBEF'},
+    ],1)}
+  </div>
+
+  ${sec(2,'Demand — local search &amp; buyer behaviour','Why visibility = revenue')}
+  <div class="card span6">
+    <h3>How buyers find &amp; choose local businesses</h3>
+    <div class="cap">Local-search intent &amp; conversion signals · click any source</div>
+    ${scards(D.behavior,3)}
+  </div>
+  <div class="card span6">
+    <h3>What a well-run Google Business Profile delivers</h3>
+    <div class="cap">The payoff Vizup engineers for every customer · click any source</div>
+    ${scards(D.gbp,3)}
+  </div>
+  <div class="card span12">
+    <h3>The visibility gap — % of local businesses with no website</h3>
+    <div class="cap">Share of establishments lacking an owned web presence, Apr 2026 · Sources: ${link(SRC.rdDental,'dental')}, ${link(SRC.rdRest,'restaurants')}, ${link(SRC.rdRE,'real estate')}, ${link(SRC.rdCRE,'commercial RE')}, ${link(SRC.rdGym,'gyms')} (SmartScrapers)</div>
+    ${hbars(D.gap,{w:1080,rowH:40,bx:0,max:100,color:C.red,fmt:v=>v+'%'})}
+    <p style="font-size:12px;color:var(--muted);margin-top:6px">Most are invisible where it matters — <b style="color:var(--text)">Google Maps, "near me", Justdial</b>. They are reachable but unreached. This is the gap Vizup closes.</p>
+  </div>
+
+  ${sec(3,'Supply — the Bengaluru beachhead','~3.0 lakh target businesses')}
+  <div class="card span8">
+    <h3>Target businesses by segment</h3>
+    <div class="cap"># of physical, non-delivery, human-touch / high-AOV establishments · Vizup triangulation from ${link(SRC.udyamKA,'Udyam (Karnataka)')} + category registries (${link(SRC.rdSalon,'salons')}, ${link(SRC.rdFit,'fitness')}, ${link(SRC.rdRest,'F&amp;B')}…)</div>
+    ${hbars(D.segments,{w:660,rowH:33,bx:0,fmt:v=>money(v)})}
+    <p style="font-size:12px;color:var(--muted);margin-top:10px">≈ <b style="color:var(--text)">3.0 lakh</b> target businesses in Bengaluru metro alone.</p>
+  </div>
+  <div class="card span4">
+    <h3>Annual spend potential by segment</h3>
+    <div class="cap">target businesses × ₹40k blended ARPA · ₹ crore · Vizup model</div>
+    ${hbars(D.segRev,{w:380,rowH:33,bx:0,fmt:v=>'₹'+v+'cr'})}
+    <p style="font-size:12px;color:var(--muted);margin-top:10px">≈ <b style="color:var(--text)">₹1,200 cr</b> serviceable spend in Bengaluru (SOM).</p>
+  </div>
+  <div class="card span12">
+    <h3>Micro-market rollout — land one locality, then the next</h3>
+    <div class="cap">Bengaluru expansion sequence · estimated target businesses per cluster · Vizup GTM plan</div>
+    ${hbars(D.micro.map(m=>({n:m.n+' · '+m.ph,v:m.biz,c:m.c})),{w:1080,rowH:34,bx:0,fmt:v=>money(v)})}
+    <div class="legend"><span><i style="background:${C.acc}"></i>Phase 1 (Y1)</span><span><i style="background:${C.blue}"></i>Phase 2 (Y1–2)</span><span><i style="background:${C.violet}"></i>Phase 3 (Y2+)</span></div>
+  </div>
+
+  ${sec(4,'Incumbent &amp; competition','A category leader vacuum')}
+  <div class="card span7">
+    <h3>Justdial — the incumbent has plateaued</h3>
+    <div class="cap">Quarterly operating revenue, ₹ million · Source: ${link(SRC.jdPres,'Justdial Corporate Presentation, Apr 2025')}</div>
+    ${lineChart(D.jdRev,'v',{w:620,h:240,color:C.violet,xk:'q',fmtY:v=>(v/1000).toFixed(1)+'k',valTop:v=>(v).toLocaleString()})}
+    <p style="font-size:12px;color:var(--muted);margin-top:8px">Listings keep growing (36.5M → 48.8M) but revenue growth slowed to <b style="color:var(--text)">~0.6% QoQ</b> — a directory monetising less of more. The growth layer is wide open.</p>
+  </div>
+  <div class="card span5">
+    <h3>Justdial scale snapshot — FY25</h3>
+    <div class="cap">What an India local leader looks like · Source: ${link(SRC.jdAR,'Justdial Annual Report FY25')}</div>
+    ${scards(D.jdSnap,2)}
+  </div>
+  <div class="card span5">
+    <h3>Comparable platforms — annual revenue</h3>
+    <div class="cap">US$ million ARR · Sources: ${link(SRC.latkaPo,'Podium')}, ${link(SRC.latkaBE,'Birdeye')}, ${link(SRC.cbUber,'Uberall')}, ${link(SRC.jdAR,'Justdial')}</div>
+    ${hbars(D.comps.map(c=>({n:c.n,v:c.arr,c:c.c})),{w:460,rowH:42,bx:0,fmt:v=>'$'+v.toFixed(0)+'M'})}
+    <div class="legend">${D.comps.map(c=>`<span><i style="background:${c.c}"></i>${c.n} · ${c.val}</span>`).join('')}</div>
+  </div>
+  <div class="card span7">
+    <h3>Benchmark — revenue, customers &amp; ARPA</h3>
+    <div class="cap">The US category is worth billions; India has no native full-stack player · click company</div>
+    <table class="dt">
+      <tr><th>Company</th><th style="text-align:right">Revenue/ARR</th><th style="text-align:right">Customers</th><th style="text-align:right">ARPA</th><th>Notes</th></tr>
+      ${D.compTable.map(c=>`<tr style="${c.url?'':'background:rgba(53,224,161,.05)'}">
+        <td>${c.url?link(SRC[c.url],c.n):'<b class="accent">'+c.n+'</b>'}</td>
+        <td class="num">${c.arr}</td><td class="num">${c.cust}</td><td class="num">${c.arpa}</td>
+        <td style="color:var(--muted);font-size:12px">${c.extra}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(5,'Global landscape — wins, trends &amp; signals','What the category proves worldwide')}
+  <div class="card span12">
+    <h3>Global local-marketing &amp; SMB-growth platforms — revenue scale</h3>
+    <div class="cap">Latest reported revenue / ARR, US$ million · colour = momentum signal · click a company in the table below</div>
+    ${hbars(D.globalPlayers.map(p=>({n:p.n+' · '+p.geo,v:p.rev,c:SIG[p.sig]})),{w:1080,rowH:34,bx:0,fmt:v=>'$'+v+'M'})}
+    <div class="legend"><span><i style="background:${C.acc}"></i>Winning / scaling</span><span><i style="background:${C.blue}"></i>Steady</span><span><i style="background:${C.amber}"></i>Stalling / caution</span></div>
+  </div>
+  <div class="card span12">
+    <h3>The comparable universe — who's who in the category</h3>
+    <div class="cap">Revenue, focus &amp; momentum across the US, EU &amp; India · every company links to its source</div>
+    <table class="dt">
+      <tr><th>Company</th><th>Geo</th><th>Focus</th><th style="text-align:right">Revenue / ARR</th><th>Valuation / signal</th></tr>
+      ${D.globalPlayers.map(p=>`<tr>
+        <td>${link(SRC[p.url],p.n)}</td>
+        <td style="color:var(--muted)">${p.geo}</td>
+        <td style="color:var(--muted);font-size:12px">${p.focus}</td>
+        <td class="num">${p.revL}</td>
+        <td style="font-size:12px;color:${SIG[p.sig]}">${p.val}</td></tr>`).join('')}
+    </table>
+  </div>
+  <div class="card span6">
+    <h3>Success signals — the category mints winners</h3>
+    <div class="cap">Recent wins that validate the model · click a source</div>
+    ${scards(D.signalsWin,2)}
+  </div>
+  <div class="card span6">
+    <h3>Failure signals — and where it breaks</h3>
+    <div class="cap">Cautionary tales · what Vizup must avoid</div>
+    ${scards(D.signalsWarn,2)}
+  </div>
+  <div class="card span6">
+    <h3>What's working in 2026</h3>
+    <div class="cap">Patterns shared by the winners above</div>
+    <ul class="bullets" style="margin-top:0">${D.trendWork.map(t=>`<li>${t}</li>`).join('')}</ul>
+  </div>
+  <div class="card span6">
+    <h3>What's dying</h3>
+    <div class="cap">Models losing value &amp; relevance</div>
+    <ul class="bullets x" style="margin-top:0">${D.trendDie.map(t=>`<li>${t}</li>`).join('')}</ul>
+  </div>
+  <div class="card span7">
+    <h3>Growth vs scale — winners separate from stallers</h3>
+    <div class="cap">YoY revenue growth (%) × revenue (US$M) · bubble colour = momentum signal · *SOCi growth estimated · sources per company in table above</div>
+    ${scatter(D.scatter,{w:640,h:360,xmax:500,ymax:95,qx:200,qy:25})}
+    <div class="legend"><span><i style="background:${C.acc}"></i>Winning</span><span><i style="background:${C.blue}"></i>Steady</span><span><i style="background:${C.amber}"></i>Stalling</span></div>
+  </div>
+  <div class="card span5">
+    <h3>How to read the quadrants</h3>
+    <div class="cap">The pattern that tells winners from stallers</div>
+    <ul class="bullets" style="margin-top:0">
+      <li><b>Top-right — scale + growth</b><span>Thryv: full-stack SaaS compounding. The destination.</span></li>
+      <li><b>Top-left — small + hyper-growth</b><span>Fresha, Booksy: payments &amp; vertical depth, momentum building.</span></li>
+      <li><b>Bottom-right — big but stalled</b><span>Yext &amp; Justdial: listings-only models that plateaued.</span></li>
+    </ul>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:6px"><b style="color:var(--accent)">Vizup's path:</b> enter top-left on India momentum, climb to top-right by going full-stack — in a market with no incumbent to block the way.</p>
+  </div>
+  <div class="card span12">
+    <h3>Category timeline — exits, IPOs &amp; funding events</h3>
+    <div class="cap">A decade of the local-marketing category · Sources: ${link(SRC.fresha,'TechCrunch')}, ${link(SRC.soci,'Clay')}, ${link(SRC.yext,'Yext')}, ${link(SRC.thryv,'Thryv')}, ${link(SRC.sacraPo,'Sacra')}, ${link(SRC.vagaro,'Tracxn')}</div>
+    <div class="tl">${D.timeline.map(e=>`<div class="ev"><div class="yr">${e.y}</div><div class="bd"><div class="bd-i" style="position:absolute;left:-8px;top:2px;width:13px;height:13px;border-radius:50%;border:3px solid var(--bg);background:${e.c}"></div><span class="tag" style="background:${e.c}22;color:${e.c}">${e.tag}</span><span class="txt">${e.t}</span></div></div>`).join('')}</div>
+  </div>
+  <div class="card span12">
+    <h3>What this means for Vizup</h3>
+    <div class="cap">The global playbook, applied to India's wide-open market</div>
+    ${scards([
+      {n:'Full-stack',t:'Be the presence + reputation + messaging + payments OS — not a directory'},
+      {n:'AI-native',t:'Use agents to serve millions of SMBs at India cost — SOCi/Thryv playbook'},
+      {n:'Payments attach',t:'Layer bookings & payments for GMV, margin and lock-in — the Fresha/Podium unlock'},
+      {n:'India white space',t:'None of these operate India-native at SMB scale — the gap is ours to take'},
+    ],4)}
+  </div>
+
+  ${sec(6,'The Vizup model','Market &rarr; revenue &rarr; economics')}
+  <div class="card span4">
+    <h3>TAM → SAM → SOM</h3>
+    <div class="cap">Annual local-marketing &amp; visibility spend · Vizup model</div>
+    ${funnel(D.funnel)}
+  </div>
+  <div class="card span4">
+    <h3>5-year plan — ARR ramp</h3>
+    <div class="cap">₹ crore ARR · Vizup operating model</div>
+    ${grouped(D.plan,['arr'],[C.acc],{w:380,h:220,max:240,bw:40,fmtY:v=>Math.round(v),valTop:v=>'₹'+v})}
+    <div class="legend"><span style="color:var(--muted)">Customers: 1.2k → 4.5k → 11k → 24k → 45k</span></div>
+  </div>
+  <div class="card span4">
+    <h3>Revenue mix at scale</h3>
+    <div class="cap">Three-engine model · ₹40k blended ARPA</div>
+    ${donut(D.mix,{sz:170,center:'₹40k',sub:'ARPA / yr'})}
+    <div class="legend">${D.mix.map(m=>`<span><i style="background:${m.c}"></i>${m.n} — ${m.v}%</span>`).join('')}</div>
+  </div>
+  <div class="card span8">
+    <h3>Unit economics (target at scale)</h3>
+    <div class="cap">Blended SaaS + services + ads · Vizup operating model, benchmarked to ${link(SRC.sacraPo,'comparables')}</div>
+    <table class="dt">
+      <tr><th>Metric</th><th style="text-align:right">Value</th><th>Notes</th></tr>
+      <tr><td>Blended ARPA</td><td class="num">₹40,000 / yr</td><td style="color:var(--muted);font-size:12px">vs Justdial ₹18.6k · Birdeye ≈$1,835 · Podium ≈$2,440</td></tr>
+      <tr><td>Gross margin</td><td class="num">76%</td><td style="color:var(--muted);font-size:12px">software-led; services partner-fulfilled</td></tr>
+      <tr><td>CAC (blended)</td><td class="num">₹12,000</td><td style="color:var(--muted);font-size:12px">PLG self-serve + inside sales + feet-on-street</td></tr>
+      <tr><td>CAC payback</td><td class="num">~4.7 months</td><td style="color:var(--muted);font-size:12px">on gross profit</td></tr>
+      <tr><td>LTV (3.5 yr life)</td><td class="num">₹1.06 L</td><td style="color:var(--muted);font-size:12px">88% logo retention assumption</td></tr>
+      <tr><td>LTV : CAC</td><td class="num accent">~9×</td><td style="color:var(--muted);font-size:12px">capital-efficient, India cost base</td></tr>
+    </table>
+  </div>
+  <div class="card span4">
+    <h3>Key model assumptions</h3>
+    <div class="cap">What has to be true</div>
+    ${scards([
+      {n:'8–12%',t:'penetration of Bengaluru target base by Y5'},
+      {n:'1.8×',t:'net revenue retention via multi-product expansion'},
+      {n:'≥6×',t:'LTV:CAC threshold to greenlight metro expansion'},
+    ],1)}
+  </div>
+
+  ${sec(7,'Sources &amp; methodology','Every figure is traceable')}
+  <div class="card span12">
+    <h3>Data universe — full source list</h3>
+    <div class="cap">Click to open the underlying report, filing or registry. Figures compiled Jun 2026.</div>
+    <div class="srclist">
+      <div class="row"><b>India ad &amp; MSME spend</b><div class="d">Pitch Madison Advertising Report 2026 — ${link(SRC.pmar,'medianews4u')} · ${link(SRC.pmar2,'Hindu BusinessLine')} · ${link(SRC.pmar3,'e4m')}</div></div>
+      <div class="row"><b>Location-based services</b><div class="d">${link(SRC.mordor,'Mordor Intelligence — India LBS Market 2025–2030')}</div></div>
+      <div class="row"><b>Local search behaviour</b><div class="d">${link(SRC.ryse,'RyseVisibility — 60 Local SEO Stats 2026')} · ${link(SRC.bizeract,'Bizeract — Local SEO India 2026')} · ${link(SRC.arcenik,'Arcenik — Local SEO Guide 2026')} · ${link(SRC.whitespark,'Whitespark / GBP ranking factors 2026')}</div></div>
+      <div class="row"><b>MSME registry</b><div class="d">${link(SRC.ibef,'IBEF / Udyam — 7.86 cr MSMEs (Feb 2026)')} · ${link(SRC.udyamKA,'Karnataka Udyam registration data')}</div></div>
+      <div class="row"><b>Business &amp; gap counts</b><div class="d">SmartScrapers / RentechDigital (Apr 2026) — ${link(SRC.rdRest,'restaurants')}, ${link(SRC.rdGym,'gyms')}, ${link(SRC.rdSalon,'salons')}, ${link(SRC.rdFit,'fitness')}, ${link(SRC.rdDental,'dental')}, ${link(SRC.rdRE,'real estate')}, ${link(SRC.rdCRE,'commercial RE')}</div></div>
+      <div class="row"><b>Comparable platforms</b><div class="d">${link(SRC.latkaPo,'getLatka — Podium')} · ${link(SRC.sacraPo,'Sacra — Podium')} · ${link(SRC.latkaBE,'getLatka — Birdeye')} · ${link(SRC.cbUber,'CB Insights — Uberall')}</div></div>
+      <div class="row"><b>Global landscape</b><div class="d">${link(SRC.thryv,'Thryv FY25 results')} · ${link(SRC.yext,'Yext FY25 shareholder letter')} / ${link(SRC.yextSW,'Simply Wall St')} · ${link(SRC.weave,'Weave FY25 results')} · ${link(SRC.soci,'SOCi funding')} · ${link(SRC.fresha,'Fresha / KKR (TechCrunch 2026)')} · ${link(SRC.booksy,'Booksy')} · ${link(SRC.vagaro,'Vagaro')}</div></div>
+      <div class="row"><b>Incumbent (Justdial)</b><div class="d">${link(SRC.jdAR,'Justdial Annual Report FY25')} · ${link(SRC.jdPres,'Justdial Corporate Presentation Apr-2025')}</div></div>
+      <div class="row"><b>Vizup modelled</b><div class="d">Bengaluru segment counts, TAM/SAM/SOM, unit economics &amp; 5-year plan are Vizup's triangulated operating model — illustrative, benchmarked to the sources above.</div></div>
+    </div>
+  </div>
+  `;
+}
+
+/* ---- tab switching ---- */
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('.tab'); if(!b)return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));
+  const v=b.dataset.view;
+  document.getElementById('view-dash').classList.toggle('active',v==='dash');
+  document.getElementById('view-customer').classList.toggle('active',v==='customer');
+  document.getElementById('view-gtm').classList.toggle('active',v==='gtm');
+  document.getElementById('view-monetize').classList.toggle('active',v==='monetize');
+  document.getElementById('view-compete').classList.toggle('active',v==='compete');
+  document.getElementById('view-moat').classList.toggle('active',v==='moat');
+  document.getElementById('view-validate').classList.toggle('active',v==='validate');
+  document.getElementById('view-leadnet').classList.toggle('active',v==='leadnet');
+  const ctx={dash:'Data universe · FY2025–26 · sourced',customer:'Customer insights · who pays &amp; why',gtm:'Go-to-market · acquire · engage · retain',monetize:'Monetization · three revenue engines',compete:'Competition · global proof · BLR wallet',moat:'Bangalore moat &amp; wedge · why we win',validate:'Market validation · search demand &amp; SERP leaders',leadnet:'Lead gen network · metro ad surfaces'};
+  document.getElementById('ctx').innerHTML = ctx[v];
+  window.scrollTo({top:0});
+});
+
+/* ---- customer insights render ---- */
+function renderCustomer(){
+  const k=[
+    {lbl:'Read reviews first',val:'97%',sub:'before choosing a local business',chip:'BrightLocal 2026'},
+    {lbl:'Revenue per +1 star',val:'+5–9%',sub:'for independent businesses',chip:'Harvard / HBS'},
+    {lbl:'Need 20+ reviews',val:'47%',sub:'skip businesses below that bar',chip:'expectations rising'},
+    {lbl:'Indian SMBs use online ads',val:'80%',sub:'72% on 2+ platforms',chip:'BIF 2024'},
+    {lbl:'Spent today, fragmented',val:'₹3.5L+',sub:'across 4–5 disconnected tools',chip:'vs Vizup ₹48k'},
+  ];
+  document.getElementById('custkpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+
+  document.getElementById('custgrid').innerHTML=`
+  ${sec(1,'The core pain point','One sentence every target owner agrees with')}
+  <div class="card span12">
+    <p style="font-size:22px;font-family:'Sora';font-weight:700;letter-spacing:-0.02em;line-height:1.3;margin:2px 0 18px;max-width:1000px">
+      "I run a <span class="accent">great</span> business — but the customers searching <span class="accent">right now</span> can't find me, and when they do, they don't trust me enough to choose me."</p>
+    ${scards(D.painPoints,5)}
+  </div>
+
+  ${sec(2,'Who they are — four founding personas','High-touch · non-delivery · high-AOV')}
+  <div class="card span12" style="padding:0;border:none;background:none">
+    <div class="pgrid">${D.personas.map(personaCard).join('')}</div>
+  </div>
+
+  ${sec(3,'How their buyers decide','Demand-side behaviour — the new buying journey')}
+  <div class="card span7">
+    <h3>Reputation is now a hard filter</h3>
+    <div class="cap">% of consumers who apply each rule before choosing · Sources: ${link(SRC.brightlocal,'BrightLocal LCRS 2026')}, ${link(SRC.ryse,'RyseVisibility 2026')}</div>
+    ${hbars(D.consumerFilter,{w:620,rowH:42,bx:0,max:100,color:C.blue,fmt:v=>v+'%'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">A thin or stale profile doesn't just lose ranking — it gets the business <b style="color:var(--text)">filtered out before contact</b>.</p>
+  </div>
+  <div class="card span5">
+    <h3>Discovery &amp; trust signals</h3>
+    <div class="cap">How buyers find and vet local businesses · click any source</div>
+    ${scards(D.discovery,2)}
+  </div>
+
+  ${sec(4,'Reputation is revenue','The hardest-working asset a local business owns')}
+  <div class="card span12">
+    <h3>What reviews are actually worth</h3>
+    <div class="cap">Causal &amp; correlational evidence · Sources: ${link(SRC.hbs,'Harvard Business School (Luca)')}, ${link(SRC.renew,'renewlocal 2026')}, Spiegel Research</div>
+    ${scards(D.reviewRev,4)}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px">For an independent business, the star rating <i>is</i> the brand. Vizup's review engine is, in effect, a <b style="color:var(--text)">revenue lever</b> — not a vanity metric.</p>
+  </div>
+
+  ${sec(5,'The Indian SMB context','Supply-side behaviour — ready, but unequipped')}
+  <div class="card span5">
+    <h3>Where Indian SMBs spend digital budget</h3>
+    <div class="cap">Share of digital marketing spend · Source: ${link(SRC.hobo,'Hobo / RedSeer 2025')}</div>
+    ${donut(D.smbBudget,{sz:180,center:'100%',sub:'digital budget'})}
+    <div class="legend">${D.smbBudget.map(m=>`<span><i style="background:${m.c}"></i>${m.n} — ${m.v}%</span>`).join('')}</div>
+  </div>
+  <div class="card span7">
+    <h3>They're already spending — just not winning</h3>
+    <div class="cap">Adoption &amp; the time/skill gap · click any source</div>
+    ${scards(D.smbAdoption,3)}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px">High intent, real budgets, scarce time &amp; skill — the exact conditions for an <b style="color:var(--text)">all-in-one, done-with-you platform</b> to win.</p>
+  </div>
+
+  ${sec(6,'Why they will pay','The unit ROI is obvious')}
+  <div class="card span6">
+    <h3>What they already spend today — fragmented</h3>
+    <div class="cap">Typical annual outlay across disconnected tools, ₹/yr · Vizup consolidates it · Sources: ${link(SRC.jdAR,'Justdial')}, ${link(SRC.hobo,'Hobo 2025')}</div>
+    ${hbars(D.wtp,{w:520,rowH:42,bx:0,fmt:v=>'₹'+(v/1000).toFixed(0)+'k'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Owners already spend <b style="color:var(--text)">₹3.5L+ a year</b> piecemeal. Vizup replaces it with one ₹48k platform that proves ROI.</p>
+  </div>
+  <div class="card span6">
+    <h3>One extra customer pays for the year</h3>
+    <div class="cap">Annual Vizup cost vs the value of customers it unlocks · Vizup model</div>
+    <table class="dt">
+      <tr><th>Persona</th><th style="text-align:right">Vizup/yr</th><th style="text-align:right">Value of 1 customer</th><th style="text-align:right">Break-even</th><th style="text-align:right">Payback</th></tr>
+      ${D.roi.map(r=>`<tr><td>${r.p}</td><td class="num">${r.cost}</td><td class="num">${r.unit}</td><td class="num accent">${r.be}</td><td class="num">${r.pay}</td></tr>`).join('')}
+    </table>
+  </div>
+  <div class="card span12">
+    <h3>Segment economics — the value of growth dwarfs the price</h3>
+    <div class="cap">Value of ~1 extra customer per week, per year, vs a ₹48–96k plan · AOV illustrative · businesses from Bengaluru triangulation</div>
+    <table class="dt">
+      <tr><th>Segment</th><th style="text-align:right">BLR businesses</th><th style="text-align:right">Typical AOV</th><th style="text-align:right">+1 customer/wk worth</th><th style="text-align:right">Likely tier</th></tr>
+      ${D.segEcon.map(s=>`<tr><td>${s.seg}</td><td class="num">${s.biz}</td><td class="num">${s.aov}</td><td class="num accent">${s.extra}</td><td class="num">${s.tier}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(7,'Why they need another platform','Nothing they use today actually grows the business')}
+  <div class="card span7">
+    <h3>The fragmented status quo</h3>
+    <div class="cap">Owners juggle 4–5 disconnected tools — Vizup unifies them</div>
+    <table class="dt">
+      <tr><th>What they use today</th><th>What it does</th><th>Where it fails them</th></tr>
+      ${D.whyTools.map(w=>`<tr style="${w.us?'background:rgba(53,224,161,.06)':''}">
+        <td>${w.us?'<b class="accent">'+w.t+'</b>':'<b>'+w.t+'</b>'}</td>
+        <td style="color:var(--muted)">${w.does}</td>
+        <td style="color:${w.us?'var(--accent)':'var(--muted)'};font-size:12.5px">${w.us?'One India-built app — visibility, reputation, inbox, campaigns &amp; ROI, priced for an SMB.':w.fails}</td></tr>`).join('')}
+    </table>
+  </div>
+  <div class="card span5">
+    <h3>The value we add — the visibility flywheel</h3>
+    <div class="cap">Each turn compounds the next</div>
+    <ul class="bullets" style="margin-top:0">
+      <li><b>More visibility</b><span>Rank in the Maps 3-pack &amp; "near me" for every locality.</span></li>
+      <li><b>More qualified leads</b><span>Calls, chats &amp; directions from high-intent buyers.</span></li>
+      <li><b>More conversions</b><span>Unified inbox + booking turns interest into walk-ins.</span></li>
+      <li><b>More reviews</b><span>Automated requests build the rating that wins the next buyer.</span></li>
+      <li><b>→ Even more visibility</b><span>Reviews &amp; engagement lift ranking — the loop accelerates.</span></li>
+    </ul>
+  </div>
+
+  ${sec(8,'How Vizup wins them','Product-led, self-qualifying acquisition')}
+  <div class="card span5">
+    <h3>Acquisition funnel</h3>
+    <div class="cap">Free audit → activate → convert → expand · Vizup model</div>
+    ${funnel(D.acqFunnel)}
+  </div>
+  <div class="card span7">
+    <h3>Why this funnel works for India's SMBs</h3>
+    <div class="cap">Matching the buying behaviour above</div>
+    <ul class="bullets" style="margin-top:0">
+      <li><b>The free Visibility Score is the hook</b><span>It shows the owner exactly what they're losing — self-qualifying, shareable, zero-friction.</span></li>
+      <li><b>Value in minutes, not a sales cycle</b><span>53% are time-poor &amp; 47% do marketing themselves — instant fixes beat a pitch.</span></li>
+      <li><b>Land cheap, expand on results</b><span>Start at ₹1,499 Spark; ROI &amp; the flywheel pull owners up to Growth/Scale.</span></li>
+      <li><b>Trust via density &amp; references</b><span>Winning a locality creates visible proof that lowers CAC for the next owner.</span></li>
+    </ul>
+  </div>
+  `;
+}
+
+/* ---- go-to-market render ---- */
+function renderGTM(){
+  const arpa=D.plan.map(p=>({yr:p.yr, v:Math.round(p.arr*1e7/p.cust)}));
+  const k=[
+    {lbl:'Year-1 Bengaluru goal',val:'1,200',sub:'paying SMBs · ₹3.4cr ARR',chip:'beachhead'},
+    {lbl:'Beachhead focus',val:'3 × 4',sub:'micro-markets × categories',chip:'density-first'},
+    {lbl:'Blended CAC',val:'₹9–12k',sub:'payback < 10 months',chip:'PLG-led'},
+    {lbl:'Field pod output',val:'~55/mo',sub:'new SMBs per 5-person pod',chip:'scalable unit'},
+    {lbl:'The wedge',val:'Free audit',sub:'Visibility Score self-qualifies',chip:'viral'},
+  ];
+  document.getElementById('gtmkpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+
+  document.getElementById('gtmgrid').innerHTML=`
+  ${sec(1,'Our GTM is the product','If we can grow a business in a locality, we can sell that')}
+  <div class="card span12">
+    <p style="font-size:21px;font-family:'Sora';font-weight:700;letter-spacing:-0.02em;line-height:1.35;margin:2px 0 16px;max-width:1040px">
+      Vizup’s own customer acquisition <span class="accent">is a live demo of the product</span>. We win a Bengaluru locality the exact way we make our customers win it — local visibility, reviews, referrals &amp; density. <span class="accent">Solve our GTM and we’ve solved how any micro-business grows in its locality.</span></p>
+    <table class="dt">
+      <tr><th>How Vizup acquires (our GTM)</th><th>What that same motion sells (the product)</th></tr>
+      ${D.mirror.map(m=>`<tr><td style="font-size:12.5px">${m.us}</td><td style="color:var(--accent);font-size:12.5px">${m.sell}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(2,'Who we target — the ICP','Sharp, public-data-grounded, beachhead-first')}
+  <div class="card span12">
+    <div style="background:rgba(53,224,161,.06);border:1px solid rgba(53,224,161,.25);border-radius:12px;padding:18px 20px;margin-bottom:18px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)">Beachhead ICP — one sentence</div>
+      <p style="font-size:16.5px;font-family:'Sora';font-weight:600;line-height:1.45;margin-top:8px;max-width:1040px">
+        A <b>single-owner, 1–3 location, 2–8-year-old</b> high-touch business (salon/spa, dental &amp; aesthetic clinic, real-estate broker) in <b>Indiranagar · Koramangala · HSR · Jayanagar</b>, already on Maps &amp; Instagram with 10–60 reviews, <b>no real website</b>, spending ₹8–20k/mo sporadically — for whom <b>one extra customer a week pays for Vizup many times over</b>.</p>
+    </div>
+    ${scards(D.icpCriteria,4)}
+  </div>
+  <div class="card span7">
+    <h3>The Bengaluru target base — public data</h3>
+    <div class="cap">Digitally-listed businesses, owner-operated %, age &amp; website gap · Source: ${link(SRC.rdParlour,'SmartScrapers / RentechDigital, Apr 2026')}. Listed counts are a fraction of total establishments — the unlisted majority are even better prospects.</div>
+    <table class="dt">
+      <tr><th>Segment</th><th style="text-align:right">Listed</th><th style="text-align:right">Single-owner</th><th style="text-align:right">No website</th><th style="text-align:right">Typical AOV</th><th>Tier</th></tr>
+      ${D.icpData.map(r=>`<tr><td><b>${r.k?link(SRC[r.k],r.seg):r.seg}</b></td><td class="num">${r.listed}</td><td class="num">${r.solo}</td><td class="num accent">${r.noweb}</td><td class="num" style="font-size:12px">${r.aov}</td><td style="font-size:11.5px;color:${r.tier==='Tier 1'?'var(--accent)':'var(--muted)'}">${r.tier}</td></tr>`).join('')}
+    </table>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:10px"><b style="color:var(--text)">78–92% are single-owner</b> → one decision-maker, fast close. <b style="color:var(--text)">Avg age &lt;5 yrs</b> → growth-hungry. <b style="color:var(--text)">38–64% have no website</b> → we create their presence, not replace a tool.</p>
+  </div>
+  <div class="card span5">
+    <h3>Segment priority score</h3>
+    <div class="cap">Composite: deal value × pain × density × WTP × decision speed · Vizup model</div>
+    ${hbars(D.icpScore,{w:460,rowH:38,bx:0,max:100,fmt:v=>v})}
+    <div class="lbl" style="margin-top:16px">Who we deliberately don’t target</div>
+    ${scards(D.icpOut.slice(0,4),2)}
+  </div>
+
+  ${sec(3,'The Bangalore acquisition engine','Channel by channel — the actual motion, ready to run')}
+  <div class="card span5">
+    <h3>Channel mix — share of Y1 logos</h3>
+    <div class="cap">Field + PLG lead; partnerships &amp; referrals compound · Vizup model</div>
+    ${hbars(D.acqChannelShare,{w:460,rowH:40,bx:0,max:40,fmt:v=>v+'%'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">As PLG &amp; referrals grow their share, <b style="color:var(--text)">blended CAC falls ₹12k → ₹9k</b>.</p>
+  </div>
+  <div class="card span7">
+    <h3>The Visibility Score wedge</h3>
+    <div class="cap">One mechanism powers every channel — inbound, field &amp; partner</div>
+    <ul class="bullets" style="margin-top:0">
+      <li><b>1 · Audit</b><span>Type a business name → instant Maps rank, review gap, listing completeness &amp; a competitor scorecard.</span></li>
+      <li><b>2 · Shock</b><span>“You rank #11 for ‘salon near me’; the 3 above you have 4× your reviews.” The gap sells itself.</span></li>
+      <li><b>3 · Share</b><span>A branded PDF the rep leaves behind / the owner forwards — viral &amp; self-qualifying.</span></li>
+      <li><b>4 · Fix</b><span>One tap to start: claim &amp; fix the listing, turn on reviews &amp; WhatsApp — value in &lt;15 min.</span></li>
+    </ul>
+  </div>
+  <div class="card span12">
+    <h3>The six channels — how each actually runs in Bengaluru</h3>
+    <div class="cap">Concrete motion · why it works locally · CAC · share of Y1 logos · the KPI we manage it on</div>
+    <table class="dt">
+      <tr><th>Channel</th><th>The motion (what we literally do)</th><th>CAC</th><th style="text-align:right">Share</th><th>Key KPI</th></tr>
+      ${D.acqChannels.map(c=>`<tr>
+        <td><b style="color:${c.c}">${c.n}</b><div style="font-size:11px;color:var(--muted2);margin-top:3px">${c.why}</div></td>
+        <td style="color:var(--muted);font-size:12px">${c.motion}</td>
+        <td class="num" style="font-size:12px">${c.cac}</td>
+        <td class="num accent">${c.share}%</td>
+        <td style="font-size:11.5px;color:var(--muted)">${c.kpi}</td></tr>`).join('')}
+    </table>
+  </div>
+  <div class="card span12">
+    <h3>Partnership targets — named &amp; reachable</h3>
+    <div class="cap">One MoU unlocks a category’s member list · Sources link inline</div>
+    ${scards(D.partners,3)}
+  </div>
+
+  ${sec(4,'The locality conquest runbook','90 days to win one micro-market × one category')}
+  <div class="card span12">
+    <h3>The repeatable playbook</h3>
+    <div class="cap">Run this in Indiranagar · salons first, then clone to the next cluster &amp; category</div>
+    <table class="dt">
+      <tr><th>Phase</th><th>Timing</th><th>The plays</th><th>Exit metric</th></tr>
+      ${D.runbook.map(r=>`<tr>
+        <td><b style="color:${r.c}">${r.ph}</b></td>
+        <td style="color:var(--muted);font-size:12px;white-space:nowrap">${r.wk}</td>
+        <td style="color:var(--muted);font-size:12.5px">${r.play}</td>
+        <td style="color:var(--accent);font-size:12px">${r.exit}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(5,'The field pod — our unit of scaling','A repeatable, profitable acquisition machine')}
+  <div class="card span12">
+    <h3>One pod = one locality engine</h3>
+    <div class="cap">We don’t scale headcount randomly — we clone a proven 5-person pod per cluster · Vizup operating model</div>
+    ${scards(D.pod,3)}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px"><b style="color:var(--text)">Year-1 build:</b> 3 micro-markets, ~3 pods ramped through the year → ~1,200 paying SMBs &amp; ₹3.4cr ARR. Each pod pays for itself in &lt;4 months and then funds the next — growth is self-financing, not burn-led.</p>
+  </div>
+
+  ${sec(6,'Year-1 acquisition math','From target list to retained revenue')}
+  <div class="card span5">
+    <h3>The Bengaluru funnel — real numbers</h3>
+    <div class="cap">Beachhead target base → audits → activation → paid → retained · Vizup model</div>
+    ${funnel(D.gtmFunnel)}
+  </div>
+  <div class="card span7">
+    <h3>Execution KPIs we manage weekly</h3>
+    <div class="cap">Leading indicators — if these hold, the ARR follows</div>
+    ${scards(D.gtmLead,3)}
+    <div class="lbl" style="margin-top:16px">The Bengaluru land-grab, sequenced</div>
+    <table class="dt">
+      <tr><th>Locality cluster</th><th>Phase</th><th style="text-align:right">Target businesses</th></tr>
+      ${D.micro.map(m=>`<tr><td><b style="color:${m.c}">${m.n}</b></td><td>${m.ph}</td><td class="num">${m.biz.toLocaleString('en-IN')}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(7,'Engagement — building the daily habit','The hook loop that makes Vizup a daily app')}
+  <div class="card span7">
+    <h3>The habit loop</h3>
+    <div class="cap">Trigger → Action → Reward → Investment · Vizup turns visibility into a daily ritual</div>
+    ${scards(D.hook,4)}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px">Most SMB tools are opened monthly, if at all. Vizup earns a place in the owner’s day because <b style="color:var(--text)">every lead, call &amp; review is a reason to open the app</b> — and acting on it visibly pays off.</p>
+  </div>
+  <div class="card span5">
+    <h3>Engagement &amp; activation targets</h3>
+    <div class="cap">North-star: time-to-value &amp; weekly active owners · Vizup model</div>
+    ${scards(D.engageMetrics,2)}
+  </div>
+
+  ${sec(8,'Retention &amp; stickiness','Why they stay — and why leaving hurts')}
+  <div class="card span6">
+    <h3>Retention rises with every pillar adopted</h3>
+    <div class="cap">Annual logo retention by number of pillars used · Vizup model</div>
+    ${hbars(D.retentionByPillar,{w:560,rowH:44,bx:0,max:100,fmt:v=>v+'%'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Single-product accounts churn; <b style="color:var(--text)">multi-pillar accounts are near-impossible to dislodge</b>. Onboarding is built to drive pillar #2 fast.</p>
+  </div>
+  <div class="card span6">
+    <h3>Switching costs compound with tenure</h3>
+    <div class="cap">What a customer would lose by leaving Vizup</div>
+    ${scards(D.sticky,2)}
+  </div>
+
+  ${sec(9,'Long-term value creation','Expansion, not just retention — NRR > 100%')}
+  <div class="card span4">
+    <h3>Net revenue retention</h3>
+    <div class="cap">Revenue index within a cohort over time (Y0 = 100) · Vizup model</div>
+    ${lineChart(D.nrr,'v',{w:420,h:230,color:C.acc,valTop:v=>v,fmtY:v=>Math.round(v)})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Cohorts <b style="color:var(--text)">grow ~25%/yr</b> as owners upgrade &amp; add pillars — expansion outruns churn.</p>
+  </div>
+  <div class="card span4">
+    <h3>Products per customer</h3>
+    <div class="cap">Avg pillars adopted by tenure · Vizup model</div>
+    ${lineChart(D.ppc,'v',{w:420,h:230,color:C.blue,valTop:v=>v.toFixed(1),fmtY:v=>v.toFixed(1)})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Wallet expands from <b style="color:var(--text)">1.4 → 2.8 pillars</b> — the engine behind rising ARPA.</p>
+  </div>
+  <div class="card span4">
+    <h3>ARPA trajectory</h3>
+    <div class="cap">Blended annual revenue per account, ₹ · derived from the 5-yr plan</div>
+    ${lineChart(arpa,'v',{w:420,h:230,color:C.amber,valTop:v=>'₹'+(v/1000).toFixed(0)+'k',fmtY:v=>'₹'+(v/1000).toFixed(0)+'k'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">ARPA climbs <b style="color:var(--text)">₹28k → ₹48k</b> as accounts mature — see Monetization.</p>
+  </div>
+  `;
+}
+
+/* ---- monetization render ---- */
+function renderMonetize(){
+  const k=[
+    {lbl:'Blended ARPA',val:'₹40k',sub:'₹28k Y1 → ₹48k Y5',chip:'expanding'},
+    {lbl:'Recurring revenue',val:'60%+',sub:'predictable SaaS core',chip:'sticky'},
+    {lbl:'Blended gross margin',val:'70%+',sub:'76% on SaaS',chip:'software-led'},
+    {lbl:'Revenue engines',val:'3',sub:'SaaS · services · ads',chip:'layered'},
+    {lbl:'Year-5 ARR target',val:'₹216 cr',sub:'45,000 paying SMBs',chip:'≈ $26M'},
+  ];
+  document.getElementById('monkpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+
+  const arpaTot=D.arpaBridge.reduce((a,b)=>a+b.v,0);
+
+  document.getElementById('mongrid').innerHTML=`
+  ${sec(1,'The model','Land on SaaS, expand into services &amp; ads')}
+  <div class="card span7">
+    <h3>Three revenue engines, one account</h3>
+    <div class="cap">Each engine layers on the last — raising ARPA without raising CAC</div>
+    ${scards(D.engines.map(e=>({n:e.n,t:e.t,s:e.s})),3)}
+  </div>
+  <div class="card span5">
+    <h3>Revenue mix at scale</h3>
+    <div class="cap">Share of ARR by engine (Year 5) · Vizup model</div>
+    ${donut(D.mix,{sz:180,center:'₹216cr',sub:'Y5 ARR'})}
+    <div class="legend">${D.mix.map(m=>`<span><i style="background:${m.c}"></i>${m.n} — ${m.v}%</span>`).join('')}</div>
+  </div>
+
+  ${sec(2,'Pricing','Self-serve tiers that grow with the business')}
+  <div class="card span12" style="padding:24px 26px">
+    <h3>Four tiers — land low, expand on results</h3>
+    <div class="cap">Monthly subscription · annual billing discounts apply · Done-for-you is retainer + ad budget</div>
+    <div class="pricegrid">
+      ${D.pricing.map(t=>`<div class="price${t.hot?' hot':''}">
+        <div class="pn">${t.n}</div>
+        <div class="pp">${t.p}<small>${t.per}</small></div>
+        <div style="font-size:12px;color:${t.hot?'var(--accent)':'var(--muted)'};font-weight:600;margin-bottom:6px">${t.tag}</div>
+        <ul>${t.feats.map(f=>`<li>${f}</li>`).join('')}</ul>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  ${sec(3,'ARPA — how one account grows','Blended revenue per account, built up')}
+  <div class="card span6">
+    <h3>The ARPA build</h3>
+    <div class="cap">How a mature account reaches ~₹${(arpaTot/1000).toFixed(0)}k/yr blended · Vizup model</div>
+    ${hbars(D.arpaBridge,{w:520,rowH:46,bx:0,fmt:v=>'₹'+(v/1000).toFixed(0)+'k'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Subscription is the floor; <b style="color:var(--text)">services &amp; ads expand the account</b> as trust &amp; results build.</p>
+  </div>
+  <div class="card span6">
+    <h3>Unit economics</h3>
+    <div class="cap">Why each account is worth far more than it costs to win · Vizup model</div>
+    ${scards(D.unitEcon,2)}
+  </div>
+
+  ${sec(4,'Revenue build','Five-year ARR by engine')}
+  <div class="card span7">
+    <h3>ARR by revenue engine, Y1–Y5</h3>
+    <div class="cap">₹ crore · mix shifts toward services &amp; ads as accounts mature · Vizup model</div>
+    ${stackedBars(D.revBuild,['saas','svc','ads'],[C.acc,C.blue,C.amber],{w:600,h:280,totTop:v=>'₹'+v.toFixed(0)+'cr',fmtY:v=>'₹'+Math.round(v)})}
+    <div class="legend"><span><i style="background:${C.acc}"></i>SaaS</span><span><i style="background:${C.blue}"></i>Services</span><span><i style="background:${C.amber}"></i>Ads &amp; marketplace</span></div>
+  </div>
+  <div class="card span5">
+    <h3>Usage &amp; take-rate economics</h3>
+    <div class="cap">The non-subscription layers that scale with results</div>
+    ${scards(D.takeRates,2)}
+  </div>
+
+  ${sec(5,'Margins &amp; profitability','High-margin, software-led, fast payback')}
+  <div class="card span12">
+    <h3>Path to profitability</h3>
+    <div class="cap">Gross-margin profile &amp; the milestones to EBITDA-positive · Vizup model</div>
+    ${scards(D.marginPath,6)}
+  </div>
+
+  ${sec(6,'Pricing headroom','India pricing sits far below global peers')}
+  <div class="card span12">
+    <h3>Annual ARPA vs comparable platforms</h3>
+    <div class="cap">Annual revenue per account, ₹ ’000 · US peers converted ~₹83/$ · Sources: ${link(SRC.latkaBE,'getLatka')}, ${link(SRC.sacraPo,'Sacra')}, ${link(SRC.thryv,'Thryv filings')}, ${link(SRC.jdAR,'Justdial')}</div>
+    ${hbars(D.arpaBench,{w:680,rowH:42,bx:0,fmt:v=>'₹'+v+'k'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Vizup’s ₹40k target is <b style="color:var(--text)">a fraction of US peers’ ARPA</b> yet ~2× Justdial — affordable for Indian SMBs today, with years of expansion headroom as payments &amp; pillars are added.</p>
+  </div>
+  `;
+}
+
+/* ---- competition render ---- */
+function renderCompete(){
+  const k=[
+    {lbl:'Category proven globally',val:'$1B–$3B',sub:'Fresha unicorn · Podium $3.0B',chip:'real & profitable'},
+    {lbl:'Global SMB ARPA',val:'$1,835–2,440',sub:'Birdeye–Podium · ₹2–3L/yr',chip:'5–7× Vizup'},
+    {lbl:'India-native full-stack leader',val:'None',sub:'the wide-open white space',chip:'no brand'},
+    {lbl:'SMB wallet today',val:'₹3.5L+',sub:'fragmented across 4–5 players',chip:'we consolidate'},
+    {lbl:'Justdial monetisation',val:'~0.6%',sub:'QoQ rev growth — plateau',chip:'incumbent stalling'},
+  ];
+  document.getElementById('compkpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+
+  document.getElementById('compgrid').innerHTML=`
+  <div class="section-head"><span class="sn" style="background:var(--blue);color:#04122e">G</span><h3>Half 1 · The global category</h3><span class="ln"></span><span class="hint">Proven, profitable — but not in India</span></div>
+
+  ${sec(1,'The global landscape','Four archetypes — who plays where')}
+  <div class="card span12">
+    <h3>How the category is structured</h3>
+    <div class="cap">The proven models we localize — and the legacy ones we leapfrog</div>
+    ${scards(D.archetypes.map(a=>({n:a.n,t:a.t,s:a.s})),4)}
+  </div>
+  <div class="card span7">
+    <h3>Winners vs stallers</h3>
+    <div class="cap">Revenue (US$M) × YoY growth · bubble colour = momentum · Sources: ${link(SRC.sacraPo,'Sacra')}, ${link(SRC.latkaBE,'getLatka')}, ${link(SRC.thryv,'Thryv')}, ${link(SRC.fresha,'TechCrunch')}</div>
+    ${scatter(D.scatter,{w:620,h:360,xmax:500,ymax:95,qx:200,qy:25})}
+  </div>
+  <div class="card span5">
+    <h3>What the winners teach us</h3>
+    <div class="cap">The patterns we copy — and the traps we avoid</div>
+    <ul class="bullets" style="margin-top:0">
+      ${D.trendWork.slice(0,4).map(t=>`<li><b>Works</b><span>${t}</span></li>`).join('')}
+      <li style="border-top:1px solid var(--line)"><b style="color:var(--danger)">Dies</b><span>${D.trendDie[0]}</span></li>
+    </ul>
+  </div>
+  <div class="card span12">
+    <h3>Do any of them actually serve Indian SMBs? No.</h3>
+    <div class="cap">Global pricing reality vs Vizup · Sources: ${link(SRC.proreview,'proReviewCards 2026')}, ${link(SRC.maplift,'MapLift 2026')}, ${link(SRC.thryv,'Thryv filings')}</div>
+    <table class="dt">
+      <tr><th>Platform</th><th>Entry price</th><th>India presence</th><th>Why it doesn’t fit India SMBs</th></tr>
+      ${D.globalIndia.map(g=>`<tr style="${g.us?'background:rgba(53,224,161,.07)':''}">
+        <td>${g.us?'<b class="accent">'+(g.url?link(SRC[g.url],g.n):g.n)+'</b>':'<b>'+(g.url?link(SRC[g.url],g.n):g.n)+'</b>'}</td>
+        <td class="num">${g.price}</td><td style="color:var(--muted)">${g.india}</td>
+        <td style="color:${g.us?'var(--accent)':'var(--muted)'};font-size:12.5px">${g.miss}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  <div class="section-head"><span class="sn">B</span><h3>Half 2 · The Bangalore wallet</h3><span class="ln"></span><span class="hint">Whose money share we actually take</span></div>
+
+  ${sec(2,'Where the SMB’s money goes today','The ₹3.5L+ wallet we consolidate')}
+  <div class="card span6">
+    <h3>Share of the SMB marketing wallet — today</h3>
+    <div class="cap">Typical annual outlay (₹/yr) split across disconnected players · Vizup replaces it with one ₹48k platform · Sources: ${link(SRC.jdAR,'Justdial')}, ${link(SRC.hobo,'Hobo 2025')}</div>
+    ${hbars(D.wtp,{w:540,rowH:44,bx:0,fmt:v=>'₹'+(v/1000).toFixed(0)+'k'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Every bar above is a competitor for the same wallet. Vizup’s wedge: <b style="color:var(--text)">unify the spend, prove the ROI, own the relationship</b>.</p>
+  </div>
+  <div class="card span6">
+    <h3>The money is already flowing locally</h3>
+    <div class="cap">Funded Indian local players prove the wallet is real &amp; large</div>
+    ${scards(D.indiaMoney,2)}
+  </div>
+
+  ${sec(3,'India competitor landscape','Who we take share from — and how we win')}
+  <div class="card span12">
+    <h3>Whose share, and our wedge against each</h3>
+    <div class="cap">The fragmented set of players an SMB pays today · click a player for its source</div>
+    <table class="dt">
+      <tr><th>Player</th><th>Type</th><th>What they take</th><th>Their weakness</th><th>How Vizup wins the share</th></tr>
+      ${D.indiaComp.map(c=>`<tr>
+        <td><b>${c.url?link(SRC[c.url],c.n):c.n}</b></td>
+        <td style="color:var(--muted)">${c.cat}</td>
+        <td style="color:var(--muted);font-size:12.5px">${c.take}</td>
+        <td style="color:var(--muted);font-size:12.5px">${c.weak}</td>
+        <td style="color:var(--accent);font-size:12.5px">${c.win}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(4,'The white space','Why the top-right quadrant is empty')}
+  <div class="card span7">
+    <h3>Positioning map</h3>
+    <div class="cap">Breadth of platform × India-native, done-with-you depth · Vizup’s assessment</div>
+    ${quadrant(D.posMap,{w:640,h:440,xlab:'Point tool  →  full-stack platform',ylab:'Generic/DIY  →  India-native, done-with-you',corner:'◹ open white space'})}
+  </div>
+  <div class="card span5">
+    <h3>Why nobody owns this corner</h3>
+    <ul class="bullets" style="margin-top:0">
+      <li><b>Directories</b><span>Broad but shallow — rent leads, no ownership, no growth tooling.</span></li>
+      <li><b>Global SaaS</b><span>Full-stack but priced &amp; built for the US — absent from India SMBs.</span></li>
+      <li><b>Agencies</b><span>High-touch but no product, no data, doesn’t scale.</span></li>
+      <li><b>Vertical portals</b><span>Deep in one niche; take the customer instead of empowering the SMB.</span></li>
+      <li><b>→ Vizup</b><span>Full-stack <i>and</i> India-native, done-with-you, at an SMB price — the empty quadrant.</span></li>
+    </ul>
+  </div>
+  `;
+}
+
+/* ---- bangalore moat & wedge render ---- */
+function renderMoat(){
+  const mk=v=>v===1?`<span style="color:${C.acc};font-weight:800">✓</span>`:v===0.5?`<span style="color:${C.amber};font-weight:800">~</span>`:`<span style="color:${C.red};font-weight:800">✗</span>`;
+  const k=[
+    {lbl:'BLR target businesses',val:'3.0L+',sub:'high-touch · non-delivery',chip:'beachhead'},
+    {lbl:'No website yet',val:'57–69%',sub:'across key segments',chip:'greenfield'},
+    {lbl:'Vizup vs Podium price',val:'₹1.5k vs ₹33k',sub:'per month — 22× cheaper',chip:'unservable for them'},
+    {lbl:'Local searches w/ AI Overview',val:'7.9%',sub:'local stays click & action driven',chip:'AI-resistant'},
+    {lbl:'#1 AI-local asset',val:'GBP',sub:'what Vizup owns & optimises',chip:'GEO tailwind'},
+  ];
+  document.getElementById('moatkpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+
+  document.getElementById('moatgrid').innerHTML=`
+  ${sec(1,'Everything Bangalore','The local data universe — why we start here')}
+  <div class="card span12">${scards(D.whyBlr.map(w=>({n:w.n,t:w.t})),4)}</div>
+  <div class="card span7">
+    <h3>Target businesses by segment</h3>
+    <div class="cap">Annual addressable spend per segment, ₹ crore (businesses × ₹40k ARPA) · Vizup triangulation</div>
+    ${hbars(D.segRev,{w:620,rowH:30,bx:0,fmt:v=>'₹'+v+'cr'})}
+  </div>
+  <div class="card span5">
+    <h3>The visibility gap = the opening</h3>
+    <div class="cap">% of establishments with no website · Source: ${link(SRC.rdRest,'SmartScrapers / RentechDigital')}</div>
+    ${hbars(D.gap,{w:460,rowH:40,bx:0,max:100,color:C.amber,fmt:v=>v+'%'})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Most owners aren’t switching tools — they have <b style="color:var(--text)">no real online presence at all</b>. We create the category for them.</p>
+  </div>
+  <div class="card span12">
+    <h3>The Bengaluru land-grab — locality by locality</h3>
+    <div class="cap">Target businesses per cluster &amp; attack phase · Vizup triangulation</div>
+    <table class="dt">
+      <tr><th>Locality cluster</th><th>Phase</th><th style="text-align:right">Target businesses</th></tr>
+      ${D.micro.map(m=>`<tr><td><b style="color:${m.c}">${m.n}</b></td><td>${m.ph}</td><td class="num">${m.biz.toLocaleString('en-IN')}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(2,'The wedge','How we get in — and why it compounds')}
+  <div class="card span5">
+    <h3>The entry wedge</h3>
+    <div class="cap">Free Visibility Score → owned relationship → data flywheel</div>
+    ${funnel(D.acqFunnel)}
+  </div>
+  <div class="card span7">
+    <h3>Why the wedge is defensible from day one</h3>
+    <ul class="bullets" style="margin-top:0">
+      <li><b>Free, self-qualifying hook</b><span>The Visibility Score shows owners exactly what they’re losing — no sales cycle, instantly shareable.</span></li>
+      <li><b>We become the first-party layer</b><span>From the first fix we own the GBP, listings, reviews &amp; lead data — not a rented directory slot.</span></li>
+      <li><b>Density compounds</b><span>Each won locality is visible proof that lowers CAC for the next owner — a local network effect.</span></li>
+      <li><b>Data graph grows</b><span>Every customer enriches locality, competitor &amp; review benchmarks no one else can see.</span></li>
+    </ul>
+  </div>
+
+  ${sec(3,'Why no global SaaS company can win here','Structural, not temporary')}
+  <div class="card span12">
+    <h3>Six reasons Podium / Birdeye / Thryv can’t take this market</h3>
+    <div class="cap">A US cost base &amp; stack simply can’t serve a ₹1,499/mo Indian SMB · price source: ${link(SRC.maplift,'MapLift 2026')}, ${link(SRC.proreview,'proReviewCards 2026')}</div>
+    ${scards(D.noSaas,3)}
+  </div>
+
+  ${sec(4,'Why ChatGPT, Claude or Cursor can’t win it','LLMs are a component — not the system')}
+  <div class="card span12">
+    <h3>The horizontal-AI question, answered</h3>
+    <div class="cap">We <i>use</i> LLMs inside the product (Kannada review replies, content) — but the moat is everything around them</div>
+    ${scards(D.noLLM,3)}
+  </div>
+  <div class="card span12">
+    <h3>AI search is a tailwind, not a threat</h3>
+    <div class="cap">Generative search makes structured local presence <b style="color:var(--text)">more</b> valuable — and that’s exactly what Vizup produces · Sources: ${link(SRC.aimode,'Pillitteri 2026')}, ${link(SRC.ziptie,'ZipTie 2026')}, ${link(SRC.mapatlas,'MapAtlas 2026')}</div>
+    ${scards(D.aiSearch,4)}
+  </div>
+
+  ${sec(5,'The technical moat stack','Five compounding layers of defensibility')}
+  <div class="card span12" style="padding:24px">
+    ${D.moatStack.map(l=>`<div style="display:flex;align-items:center;gap:16px;padding:14px 18px;margin-bottom:10px;border-radius:12px;background:var(--panel2);border-left:4px solid ${l.c}">
+      <div style="font-family:'Sora';font-weight:800;font-size:14px;color:${l.c};min-width:230px">${l.n}</div>
+      <div style="font-size:13px;color:var(--muted)">${l.t}</div></div>`).join('')}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:6px">A horizontal LLM can assist with the top layer’s <i>content</i>. It owns <b style="color:var(--text)">none</b> of layers 1–4 — the data, integrations, workflow &amp; distribution that actually move rankings, leads &amp; revenue.</p>
+  </div>
+
+  ${sec(6,'Defensibility scorecard','Vizup vs every other way to win an SMB')}
+  <div class="card span12">
+    <h3>Who can actually do what an Indian SMB needs?</h3>
+    <div class="cap"><span style="color:${C.acc};font-weight:800">✓</span> yes · <span style="color:${C.amber};font-weight:800">~</span> partial · <span style="color:${C.red};font-weight:800">✗</span> no · Vizup’s assessment</div>
+    <table class="dt">
+      <tr><th>Capability</th><th style="text-align:center">Vizup</th><th style="text-align:center">Global SaaS</th><th style="text-align:center">Horizontal LLM</th><th style="text-align:center">Local agency</th><th style="text-align:center">Directory</th></tr>
+      ${D.moatMatrix.map(r=>`<tr><td>${r.cap}</td>
+        <td style="text-align:center">${mk(r.v)}</td>
+        <td style="text-align:center">${mk(r.saas)}</td>
+        <td style="text-align:center">${mk(r.llm)}</td>
+        <td style="text-align:center">${mk(r.ag)}</td>
+        <td style="text-align:center">${mk(r.dir)}</td></tr>`).join('')}
+    </table>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px">Only Vizup checks every box — because winning Bengaluru’s SMBs needs an <b style="color:var(--text)">India-native, full-stack product + local distribution + a compounding data graph</b> at once. That combination is the moat.</p>
+  </div>
+  `;
+}
+
+/* ---- market validation render ---- */
+function renderValidation(){
+  const k=[
+    {lbl:'Local-intent searches',val:'46%',sub:'of all Google searches',chip:'demand proven'},
+    {lbl:'"Near me" growth',val:'+900%',sub:'over two years',chip:'accelerating'},
+    {lbl:'Maps 3-pack click share',val:'44%',sub:'of local-search clicks',chip:'where winners live'},
+    {lbl:'ICP queries mapped',val:'18',sub:'buyer + owner intent',chip:'Jun 2026'},
+    {lbl:'Product brand in SERP',val:'0',sub:'India-native local-growth SaaS',chip:'white space'},
+  ];
+  document.getElementById('valkpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+
+  document.getElementById('valgrid').innerHTML=`
+  ${sec(1,'Why this validates the market','Buyers are searching — most ICP businesses aren\'t winning')}
+  <div class="card span12">
+    <p style="font-size:21px;font-family:'Sora';font-weight:700;letter-spacing:-0.02em;line-height:1.35;margin:2px 0 16px;max-width:1040px">
+      Every day, thousands of Bengaluru buyers type <span class="accent">"near me"</span> and <span class="accent">"[service] in [locality]"</span> queries. The winners aren\'t the ones with the biggest ad budgets — they\'re the ones with the strongest Google Business Profile, reviews &amp; local presence. <span class="accent">Most of our ICP isn\'t even in the race.</span></p>
+    ${scards(D.valSignals,3)}
+  </div>
+
+  ${sec(2,'Top buyer queries — what customers search today','High-intent queries across our ICP categories · Bengaluru')}
+  <div class="card span12">
+    <h3>Customer-side search demand (buyers finding businesses)</h3>
+    <div class="cap">Query patterns from Google autocomplete &amp; Bengaluru local-SEO research · Volume = India geo-filtered band · Sources: ${link(SRC.onecityKw,'OneCity')}, ${link(SRC.seeknext,'SeekNext')}, ${link(SRC.bizeract2,'Bizeract')}</div>
+    <table class="dt">
+      <tr><th>Query</th><th>Category</th><th>Volume</th><th>Intent</th><th>SERP type</th><th>Who leads today</th><th>The gap</th></tr>
+      ${D.valQueriesBuyer.map(r=>`<tr>
+        <td><b>${r.q}</b></td>
+        <td style="color:var(--muted);font-size:12px">${r.cat}</td>
+        <td style="font-size:12px;color:${r.vol==='Very high'||r.vol==='High'?'var(--accent)':'var(--muted)'}">${r.vol}</td>
+        <td style="font-size:11.5px;color:var(--muted)">${r.intent}</td>
+        <td style="font-size:11.5px;color:var(--muted)">${r.serp}</td>
+        <td style="font-size:12px">${r.leader}</td>
+        <td style="font-size:12px;color:var(--amber)">${r.gap}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(3,'Owner queries — businesses searching for help','Supply-side demand — what our ICP types when they need growth')}
+  <div class="card span12">
+    <h3>Owner-side search demand (businesses looking for visibility help)</h3>
+    <div class="cap">These queries prove owners know they have a problem — but SERPs offer agencies &amp; blogs, not a product · Sources: ${link(SRC.onecity,'OneCity')}, ${link(SRC.maplift,'MapLift')}, ${link(SRC.seeknext,'SeekNext')}</div>
+    <table class="dt">
+      <tr><th>Query</th><th>Volume</th><th>Intent</th><th>Who leads today</th><th>Vizup opportunity</th></tr>
+      ${D.valQueriesSupply.map(r=>`<tr>
+        <td><b>${r.q}</b></td>
+        <td style="font-size:12px;color:var(--muted)">${r.vol}</td>
+        <td style="font-size:11.5px;color:var(--muted)">${r.intent}</td>
+        <td style="font-size:12px">${r.leader}</td>
+        <td style="font-size:12px;color:var(--accent)">${r.gap}</td></tr>`).join('')}
+    </table>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:10px"><b style="color:var(--text)">Key signal:</b> "local seo services bangalore" &amp; "google business profile optimization" return fragmented agencies — <b style="color:var(--accent)">no India-native product brand</b>. That\'s the supply-side white space.</p>
+  </div>
+
+  ${sec(4,'Who leads search today — by ICP category','Maps · aggregators · directories · the winner in each segment')}
+  <div class="card span12">
+    <h3>SERP leadership map — our ICP categories</h3>
+    <div class="cap">Recurring top results in Maps 3-pack &amp; organic layer · Jun 2026 SERP structure analysis · Sources: ${link(SRC.mapliftCit,'MapLift citations')}, ${link(SRC.practo,'Practo')}, ${link(SRC.zomato,'Zomato')}, ${link(SRC.nobroker,'NoBroker')}, ${link(SRC.rdParlour,'SmartScrapers')}</div>
+    <table class="dt">
+      <tr><th>ICP category</th><th>Maps 3-pack leader</th><th>Organic / portal leader</th><th>Who wins overall</th><th>What Vizup does</th></tr>
+      ${D.serpLeaders.map(r=>`<tr>
+        <td><b>${r.k?link(SRC[r.k],r.cat):r.cat}</b></td>
+        <td style="font-size:12px;color:var(--muted)">${r.maps}</td>
+        <td style="font-size:12px;color:var(--muted)">${r.organic}</td>
+        <td style="font-size:12px">${r.winner}</td>
+        <td style="font-size:12px;color:var(--accent)">${r.vizup}</td></tr>`).join('')}
+    </table>
+  </div>
+  <div class="card span5">
+    <h3>How local SERP clicks split</h3>
+    <div class="cap">Where visibility value accrues today · Source: ${link(SRC.bizeract2,'Bizeract / BrightLocal')}</div>
+    ${donut(D.serpArchetypes.map(a=>({n:a.n,v:a.share,c:a.c})),{sz:180,center:'100%',sub:'SERP value'})}
+    <div class="legend">${D.serpArchetypes.map(a=>`<span><i style="background:${a.c}"></i>${a.n} — ${a.share}%</span>`).join('')}</div>
+  </div>
+  <div class="card span7">
+    <h3>SERP archetypes explained</h3>
+    <div class="cap">The four types of "winner" in Bengaluru local search</div>
+    ${scards(D.serpArchetypes.map(a=>({n:a.n,t:a.t,s:a.k?link(SRC[a.k],'source'):''})),2)}
+  </div>
+
+  ${sec(5,'Relative demand by ICP category','Where the search volume concentrates')}
+  <div class="card span6">
+    <h3>Query demand index by category</h3>
+    <div class="cap">Relative search interest for "near me" + locality queries · India geo-filter · Index (100 = highest)</div>
+    ${hbars(D.valCatDemand,{w:520,rowH:42,bx:0,max:100,fmt:v=>v})}
+    <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Restaurants &amp; dining have the highest query volume; dental &amp; salons are close behind. <b style="color:var(--text)">Owner-side "help me rank" queries are lower volume but zero competition from product brands.</b></p>
+  </div>
+  <div class="card span6">
+    <h3>What the SERP tells us — six validation signals</h3>
+    <div class="cap">Market validation conclusions from search behaviour</div>
+    ${scards(D.valConclusions,2)}
+  </div>
+
+  ${sec(6,'The validation gap — Vizup\'s entry point','Directories rent · aggregators take · agencies don\'t scale · product wins')}
+  <div class="card span12">
+    <p style="font-size:16px;font-family:'Sora';font-weight:600;line-height:1.5;margin:0 0 16px;max-width:1040px">
+      Search validates three things: <b style="color:var(--text)">(1)</b> buyers search locally at massive scale, <b style="color:var(--text)">(2)</b> winners are review-rich businesses with strong GBP — not ad-heavy brands, and <b style="color:var(--text)">(3)</b> most of our ICP (38–64% with no website, &lt;20 reviews) is invisible while aggregators &amp; directories capture the value. <span class="accent">Vizup is the first product that helps an SMB own their local presence the way the SERP winners already do — without renting from Practo, Zomato or Justdial.</span></p>
+    <table class="dt">
+      <tr><th>Current SERP winner</th><th>What they give the SMB</th><th>What they take</th><th>Vizup replaces with</th></tr>
+      <tr><td><b>Practo / Zomato / NoBroker</b></td><td style="color:var(--muted);font-size:12.5px">Visibility &amp; leads</td><td style="color:var(--danger);font-size:12.5px">Customer relationship, commission, ranking control</td><td style="color:var(--accent);font-size:12.5px">Owned profile + first-party leads</td></tr>
+      <tr><td><b>Justdial / Sulekha</b></td><td style="color:var(--muted);font-size:12.5px">Directory listing</td><td style="color:var(--danger);font-size:12.5px">Pay-to-rank, shared junk leads, no growth tooling</td><td style="color:var(--accent);font-size:12.5px">Real ranking + review engine + CRM</td></tr>
+      <tr><td><b>Local SEO agencies</b></td><td style="color:var(--muted);font-size:12.5px">Done-for-you optimisation</td><td style="color:var(--danger);font-size:12.5px">₹10–50k/mo, opaque, no product or data</td><td style="color:var(--accent);font-size:12.5px">Product + done-with-you at ₹1,499–7,999/mo</td></tr>
+      <tr><td><b>DIY (Google GBP alone)</b></td><td style="color:var(--muted);font-size:12.5px">Free listing</td><td style="color:var(--danger);font-size:12.5px">No SEO, reviews, inbox, campaigns or ROI proof</td><td style="color:var(--accent);font-size:12.5px">Full-stack growth OS in one app</td></tr>
+    </table>
+  </div>
+  `;
+}
+
+/* ---- lead gen network render ---- */
+function renderLeadNet(){
+  const k=[
+    {lbl:'Ad surfaces mapped',val:'27+',sub:'platforms &amp; formats across metro',chip:'network'},
+    {lbl:'MyGate reach (BLR)',val:'5M+',sub:'homes · 27k societies · pincode targeting',chip:'community'},
+    {lbl:'Best CPL format',val:'₹80–250',sub:'Meta Click-to-WhatsApp',chip:'CTWA'},
+    {lbl:'Q-comm pincode ads',val:'4',sub:'Blinkit · Zepto · Instamart · Swiggy',chip:'hyperlocal'},
+    {lbl:'Vizup take rate',val:'8–15%',sub:'on managed ad spend + lead fees',chip:'monetize'},
+  ];
+  document.getElementById('leadkpis').innerHTML=k.map(x=>`
+    <div class="kpi"><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div>
+    <div class="sub">${x.sub} · <span class="chip">${x.chip}</span></div></div>`).join('');
+
+  document.getElementById('leadgrid').innerHTML=`
+  ${sec(1,'Why a network — not one channel','Metro Bangalore = dozens of hyperlocal ad surfaces')}
+  <div class="card span12">
+    <p style="font-size:21px;font-family:'Sora';font-weight:700;letter-spacing:-0.02em;line-height:1.35;margin:2px 0 16px;max-width:1040px">
+      A salon owner in Indiranagar doesn\'t win on Google alone. Their customer is on <span class="accent">Instagram Reels</span>, scrolling <span class="accent">MyGate</span> in their apartment, ordering on <span class="accent">Swiggy</span>, trusting a <span class="accent">local influencer</span>, and searching <span class="accent">"near me"</span> on Maps. <span class="accent">Vizup builds &amp; runs the whole network</span> — one dashboard, one inbox, one ROI report.</p>
+    ${scards(D.leadWhy,2)}
+  </div>
+
+  ${sec(2,'The channel universe','Six groups · 27+ platforms &amp; formats')}
+  <div class="card span12">${scards(D.leadGroups,3)}</div>
+
+  ${sec(3,'Platform playbook — every metro ad surface','Formats · targeting · spend · CPL · what Vizup does')}
+  <div class="card span12">
+    <h3>The full inventory map</h3>
+    <div class="cap">Specs from public platform pages &amp; industry benchmarks · Jun 2026 · Sources: ${link(SRC.mygate,'MyGate')}, ${link(SRC.zomatoAds,'Zomato')}, ${link(SRC.practoR,'Practo')}, ${link(SRC.metaCTWA,'Meta CTWA')}, ${link(SRC.ladya,'Q-comm targeting')}</div>
+    <table class="dt">
+      <tr><th>Group</th><th>Platform</th><th>Ad formats</th><th>Targeting</th><th>Typical spend</th><th>CPL band</th><th>Best ICP</th><th>Vizup role</th></tr>
+      ${D.leadPlatforms.map(r=>`<tr>
+        <td style="font-size:11px;color:var(--muted)">${r.grp}</td>
+        <td><b>${r.k?link(SRC[r.k],r.plat):r.plat}</b></td>
+        <td style="font-size:11.5px;color:var(--muted)">${r.fmt}</td>
+        <td style="font-size:11.5px;color:var(--muted)">${r.target}</td>
+        <td class="num" style="font-size:11.5px">${r.spend}</td>
+        <td class="num accent" style="font-size:11.5px">${r.cpl}</td>
+        <td style="font-size:11.5px">${r.icp}</td>
+        <td style="font-size:12px;color:var(--accent)">${r.vizup}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(4,'Channel stack by persona','What we run for each ICP — primary · secondary · avoid')}
+  <div class="card span12">
+    <h3>Recommended lead network per founding persona</h3>
+    <div class="cap">Bangalore beachhead · illustrative monthly managed spend · Vizup model</div>
+    <table class="dt">
+      <tr><th>Persona</th><th>Primary channels</th><th>Secondary channels</th><th>Avoid</th><th style="text-align:right">Network spend/mo</th></tr>
+      ${D.leadByPersona.map(r=>`<tr>
+        <td><b>${r.k?link(SRC[r.k],r.p):r.p}</b></td>
+        <td style="color:var(--accent);font-size:12.5px">${r.primary}</td>
+        <td style="font-size:12.5px;color:var(--muted)">${r.secondary}</td>
+        <td style="font-size:12px;color:var(--danger)">${r.avoid}</td>
+        <td class="num">${r.spend}</td></tr>`).join('')}
+    </table>
+  </div>
+
+  ${sec(5,'Economics — CPL by channel type','Relative efficiency · lower bar = cheaper leads')}
+  <div class="card span6">
+    <h3>Cost-per-lead index by channel</h3>
+    <div class="cap">Relative index (lower = more efficient) · Absolute CPL bands from agency benchmarks · Sources: ${link(SRC.metaCTWA,'Mind Omega')}, ${link(SRC.mygate,'MyGate')}, ${link(SRC.inc42mg,'Inc42')}</div>
+    ${hbars(D.leadCPL,{w:520,rowH:38,bx:0,max:100,fmt:v=>v})}
+    <div class="legend" style="margin-top:10px">${D.leadCPL.map(c=>`<span style="font-size:11px;color:var(--muted)"><b style="color:var(--text)">${c.n}</b> — ${c.band}</span>`).join(' · ')}</div>
+  </div>
+  <div class="card span6">
+    <h3>Standout inventory — why these matter in BLR</h3>
+    <div class="cap">Unique metro surfaces competitors miss</div>
+    <ul class="bullets" style="margin-top:0">
+      <li><b>MyGate — 5M+ premium households</b><span>80%+ gated-community share · pincode &amp; society-level targeting · in-app + offline (kiosks, lift posters). ${link(SRC.mygate,'Source')} · 65–70% of MyGate revenue is ads (${link(SRC.inc42mg,'Inc42 FY25')}).</span></li>
+      <li><b>Meta CTWA — ₹80–250 CPL</b><span>Click-to-WhatsApp is 30–50% cheaper than landing-page ads in India · leads land directly in chat. ${link(SRC.metaCTWA,'Source')}</span></li>
+      <li><b>Q-comm pincode precision</b><span>Blinkit · Zepto · Instamart bid at dark-store / pincode level — 15–25% ACOS improvement vs flat city bids. ${link(SRC.ladya,'Source')}</span></li>
+      <li><b>Micro-influencer whitelisting</b><span>Run creator Reels as paid ads from their handle — 30–50% lower CPL than cold creative. ${link(SRC.fluxira,'Source')}</span></li>
+    </ul>
+  </div>
+
+  ${sec(6,'Vizup as the orchestration layer','How we turn 27 channels into one lead network for an SMB')}
+  <div class="card span12" style="padding:24px">
+    <h3>The Lead Network OS — six steps</h3>
+    <div class="cap">This is the third monetisation engine (8–15% take rate on managed spend + lead marketplace fees) · see Monetization tab</div>
+    ${D.leadOrchestrate.map(l=>`<div style="display:flex;align-items:flex-start;gap:16px;padding:14px 18px;margin-bottom:10px;border-radius:12px;background:var(--panel2);border-left:4px solid ${C.acc}">
+      <div style="font-family:'Sora';font-weight:800;font-size:14px;color:var(--accent);min-width:200px">${l.n}</div>
+      <div style="font-size:13px;color:var(--muted)">${l.t}</div></div>`).join('')}
+  </div>
+
+  ${sec(7,'90-day network launch — one SMB','From zero to multi-channel lead flow')}
+  <div class="card span12">
+    <h3>Rollout playbook for a single customer</h3>
+    <div class="cap">Sequenced channel activation — prove ROI before scaling spend · Vizup model</div>
+    <table class="dt">
+      <tr><th>Phase</th><th>What we launch</th><th>Success metric</th></tr>
+      ${D.leadLaunch.map(r=>`<tr>
+        <td><b style="color:${r.c}">${r.wk}</b></td>
+        <td style="font-size:12.5px;color:var(--muted)">${r.play}</td>
+        <td style="font-size:12px;color:var(--accent)">${r.metric}</td></tr>`).join('')}
+    </table>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px"><b style="color:var(--text)">The flywheel:</b> ads drive leads → leads convert → reviews accumulate → Maps ranking rises → organic leads grow → ad spend becomes more efficient. Vizup owns every step.</p>
+  </div>
+  `;
+}
+
+/* ---- init ---- */
+renderKPIs();
+renderDash();
+renderCustomer();
+renderGTM();
+renderMonetize();
+renderCompete();
+renderMoat();
+renderValidation();
+renderLeadNet();
+
+</script>
+</body>
+</html>
