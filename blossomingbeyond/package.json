@@ -1,0 +1,10 @@
+{
+  "name": "blossoming-beyond-form",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Blossoming Beyond Foundation support request form",
+  "dependencies": {
+    "@vercel/blob": "^2.4.1",
+    "resend": "^4.1.2"
+  }
+}
